@@ -6962,15 +6962,11 @@ class MainActivity : AppCompatActivity() {
     private var songIntroNotice: TextView? = null
     private var songIntroIcon: TextView? = null
     private val hidePlaybackModeNotice = Runnable {
-        playbackModeNotice?.animate()?.alpha(0f)?.setDuration(180L)?.withEndAction {
             playbackModeNotice?.visibility = View.GONE
-        }?.start()
     }
     private val hideSongIntroNotice = Runnable {
-        songIntroNotice?.animate()?.alpha(0f)?.setDuration(250L)?.withEndAction {
             songIntroNotice?.visibility = View.GONE
             songIntroIcon?.visibility = View.GONE
-        }?.start()
     }
 
     /** 当前选中的 Tab 索引  */
@@ -7628,8 +7624,7 @@ class MainActivity : AppCompatActivity() {
         ).apply { shape = GradientDrawable.RECTANGLE }
         updatePlaybackNoticeBounds()
         notice.visibility = View.VISIBLE
-        notice.alpha = 0f
-        notice.animate().alpha(1f).setDuration(140L).start()
+        notice.alpha = 1f
         if (!persistent) main.postDelayed(hidePlaybackModeNotice, 1400L)
     }
 
@@ -7651,10 +7646,8 @@ class MainActivity : AppCompatActivity() {
         updatePlaybackNoticeBounds()
         notice.visibility = View.VISIBLE
         songIntroIcon?.visibility = View.VISIBLE
-        notice.alpha = 0f
-        songIntroIcon?.alpha = 0f
-        notice.animate().alpha(1f).setDuration(180L).start()
-        songIntroIcon?.animate()?.alpha(1f)?.setDuration(180L)?.start()
+        notice.alpha = 1f
+        songIntroIcon?.alpha = 1f
         main.postDelayed(hideSongIntroNotice, 3800L)
     }
 
@@ -7831,10 +7824,6 @@ class MainActivity : AppCompatActivity() {
                 attributes = attributes.apply { dimAmount = 0.56f }
             }
             TvFocusStyler.disablePlatformHighlightTree(root)
-            root.alpha = 0f
-            root.scaleX = 0.96f
-            root.scaleY = 0.96f
-            root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160L).start()
             root.findViewById<View>(R.id.image_recommend_close).apply {
                 isFocusable = true
                 if (grid.childCount == 0) requestFocus()
@@ -10836,12 +10825,10 @@ class MainActivity : AppCompatActivity() {
                 else -> false
             }
         }
+        sheet.window?.setWindowAnimations(R.style.DialogNoAnimation)
         sheet.show()
         sheet.window?.setLayout(minOf(dp(934),(resources.displayMetrics.widthPixels*.94f).toInt()),minOf(dp(520),(resources.displayMetrics.heightPixels*.92f).toInt()))
         sheet.window?.setDimAmount(.68f)
-        surface.alpha=0f
-        surface.translationY=dp(24).toFloat()
-        surface.animate().alpha(1f).translationY(0f).setDuration(180).start()
         first?.let { initial ->
             initial.isFocusableInTouchMode = true
             initial.requestFocus()

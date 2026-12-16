@@ -20,3 +20,7 @@ gradle.properties
 # Temp files
 .tmp_muse.db
 tools/__pycache__/
+
+# Machine-specific microphone CA and native dependencies
+/tools/private/
+/tools/miclibs/

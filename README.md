@@ -1,4 +1,4 @@
-# 麦动 Deck 1.6.3 · 本地测试版
+# 麦动 Deck 1.6.4 · 本地测试版
 
 原作者 [杨家三郎](https://gitee.com/yangyachao-X/maidong-ktv)。基于 [麦动 KTV 1.5.10](https://github.com/ktv668899/maidong-ktv/tree/v1.5.10) 修改。沿用原项目许可和免费非商用限制。以下为本分支说明，后附原项目资料。
 
@@ -14,6 +14,14 @@
 1. SteamOS 首次部署时将 tools/systemd 中两个文件复制到 ~/.config/systemd/user/，将 tools/deck_lan.py 复制到 ~/.config/systemd/user/maidong-deck/，执行 `systemctl --user daemon-reload && systemctl --user enable --now maidong-deck.socket`。默认 Waydroid 子网为 192.168.240.0/24。
 2. 此后直接打开麦动 Deck，选择扫码点歌。手机连同一家庭网络，访客网络隔离可能阻止访问。切换网络或服务重启后重新扫码。
 3. 应用停止发送心跳约 45 秒后自动关闭手机端口。仅在可信网络使用，点歌页面使用明文 HTTP，持链接的人可操作队列和播放。Deck 端口 18765 用于手机，虚拟网桥端口 18764 用于应用注册。无须 root，不修改防火墙。不要在路由器上做公网端口映射。
+
+### 手机麦克风（实验功能）
+
+在 SteamOS 用户服务的 maidong-deck 目录内同时部署 deck_lan.py、deck_mic.py 和 mic.js。用与系统 Python 版本相同的 pip 运行 `python -m pip install --only-binary=:all: --target miclibs aiortc==1.17.2`。依赖 openssl、pw-cat，首次激活时自动生成 private 目录。禁止发布或同步其中的私钥。系统 Python 升级后若模块无法加载，请按新版本重新安装依赖。
+
+普通点歌继续走 18765，点「开启麦克风」会检测 18766 的 HTTPS。仅在可信家庭网络使用。安装前通过独立可信渠道核对下载文件的 SHA-256 与 Deck 上 `openssl x509 -in private/root.pem -noout -fingerprint -sha256` 的输出。不要仅凭同一网页显示的指纹信任证书。根证书会改变手机的系统信任，部分平台对根证书的名称限制处理不同。无需使用时请删除。如私钥泄漏，所有安装过的手机均应立即移除证书。不要开放公网访问。
+
+重新检测通过后，点开启并授权录音。一次支持一部手机，音频经局域网 WebRTC 直达 SteamOS 默认输出，使用独立音量、静音和停止按钮，不录制音频。先降低音量，远离扬声器，避免啸叫。网络隔离、UDP 限制或不信任用户证书的浏览器可能导致不可用。关闭后应用继续保留普通点歌。
 
 ---
 

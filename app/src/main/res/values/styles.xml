@@ -2,6 +2,7 @@
 <resources>
     <!-- 应用主主题:基于 AppCompat NoActionBar,全屏深色背景 -->
     <style name="AppTheme" parent="@style/Theme.AppCompat.NoActionBar">
+        <item name="android:alertDialogTheme">@style/DeckInstantAlert</item>
         <item name="android:windowBackground">@drawable/bg_window</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowFullscreen">true</item>
@@ -153,4 +154,7 @@
     <style name="TextAppearance.Compat.Notification.Line2.Media" parent="TextAppearance.Compat.Notification.Line2" />
     <style name="TextAppearance.Compat.Notification.Time.Media" parent="TextAppearance.Compat.Notification.Time" />
     <style name="TextAppearance.Compat.Notification.Info.Media" parent="TextAppearance.Compat.Notification.Info" />
+    <style name="DeckInstantAlert" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/DialogNoAnimation</item>
+    </style>
 </resources>
