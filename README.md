@@ -1,10 +1,11 @@
-# 麦动 Deck 1.6.2 · 本地测试版
+# 麦动 Deck 1.6.3 · 本地测试版
 
 原作者 [杨家三郎](https://gitee.com/yangyachao-X/maidong-ktv)。基于 [麦动 KTV 1.5.10](https://github.com/ktv668899/maidong-ktv/tree/v1.5.10) 修改。沿用原项目许可和免费非商用限制。以下为本分支说明，后附原项目资料。
 
 - 包名 `com.local.ktv.deck`，独立目录 `MaidongDeck`。可与原版共存，首次运行按照提示授权、同步。原版的收藏及下载不自动迁移。后续升级请使用同一签名的 Deck 版 APK。
 - 横屏按 1280×720 逻辑尺寸缩放，兼顾 1280×800、1920×1080、2560×1440、3840×2160。实际清晰度取决于 Waydroid 输出和投屏设备。
 - 方向键或左摇杆移动，A 确认，B 返回，X 快搜，Y 已点，Start 播放或暂停。若 Waydroid 只收到键盘事件，可在 Steam 输入中将这些键依次映射为方向键、Enter、Esc、F3、F4、空格。系统弹窗由 Android 处理。
+- 目录中的「专题」直达戏曲和广场舞。播放时右上角显示二维码，点击可放大。调音时用方向键选滑杆，A 进入调节，左右增减，再按 A 完成。
 - View（F2）打开或收起目录，B 也可退出。分页列表用 LB / RB（PageUp / PageDown）翻页。歌曲卡片上按右摇杆 R3（F5）、长按或点击省略号，可打开歌曲操作。全屏播放器保留原遥控逻辑。
 - 使用 JDK 17、Android SDK 35、Gradle 8.13 执行 `gradle :app:assembleDebug`。
 

@@ -34,7 +34,7 @@ class EqSlider(context: Context) : View(context) {
         style = Paint.Style.FILL
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(255, 184, 74)
+        color = Color.rgb(109, 244, 203)
         style = Paint.Style.FILL
     }
     private val zeroPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -46,12 +46,12 @@ class EqSlider(context: Context) : View(context) {
         style = Paint.Style.FILL
     }
     private val focusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(255, 152, 48)
+        color = Color.rgb(79, 174, 153)
         style = Paint.Style.STROKE
         strokeWidth = 2.5f
     }
     private val adjustingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(255, 213, 106)
+        color = Color.rgb(109, 244, 203)
         style = Paint.Style.STROKE
         strokeWidth = 4f
     }
@@ -159,14 +159,14 @@ class EqSlider(context: Context) : View(context) {
             )
         }
 
-        canvas.drawCircle(valueX, centerY, thumbRadius, thumbPaint)
+        canvas.drawRect(valueX - 3f * density, centerY - thumbRadius, valueX + 3f * density, centerY + thumbRadius, thumbPaint)
 
         if (isFocused) {
             val inset = 2f * density
             canvas.drawRoundRect(
                 RectF(inset, inset, width - inset, height - inset),
-                8f * density,
-                8f * density,
+                0f,
+                0f,
                 if (adjusting) adjustingPaint else focusPaint,
             )
         }
@@ -229,9 +229,10 @@ class EqSlider(context: Context) : View(context) {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        val confirm = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER ||
+        val confirm = keyCode == KeyEvent.KEYCODE_BUTTON_A || keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER ||
             keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
         if (confirm) {
+            if (event != null && event.repeatCount > 0) return true
             // 按确认键：进入 / 退出调节态。
             adjusting = !adjusting
             invalidate()

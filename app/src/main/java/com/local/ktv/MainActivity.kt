@@ -2449,7 +2449,7 @@ class MainActivity : AppCompatActivity() {
 
         val header = LinearLayout(this)
         header.setGravity(Gravity.CENTER_VERTICAL)
-        header.setPadding(dp(12), dp(4), dp(12), dp(4))
+        header.setPadding(dp(12), dp(4), dp(144), dp(4))
         header.setBackgroundColor(Color.TRANSPARENT)
         val logo = ImageView(this)
         logo.setImageResource(R.drawable.deck_logo)
@@ -2626,6 +2626,7 @@ class MainActivity : AppCompatActivity() {
         fullScreenProgressRow = progressRow
 
         isFullScreen = true
+        mobileQrOverlay?.visibility = View.GONE
         fullScreenContainer!!.setVisibility(View.VISIBLE)
         expandPlayerToFullScreen()
         updateFullScreenQrOverlay()
@@ -2668,8 +2669,6 @@ class MainActivity : AppCompatActivity() {
         fullScreenChromeVisible = visible
         fullScreenControls?.visibility = if (visible) View.VISIBLE else View.GONE
         fullScreenProgressRow?.visibility = if (visible) View.VISIBLE else View.GONE
-        // 右上角二维码跟随控制层一起出现/隐藏（不再按"手机是否在点歌"自动隐藏）。
-        fullScreenQrOverlay?.visibility = if (visible) View.VISIBLE else View.GONE
         main.removeCallbacks(hideFullScreenChromeRunnable)
         if (visible && isFullScreen) {
             val controls = fullScreenControls
@@ -2815,78 +2814,38 @@ class MainActivity : AppCompatActivity() {
         val compact = screenHeightDp < 620f
         // 紧凑屏固定行合计(dp)：上下边距18 + 标题23 + 分隔线(4+2) + 音量标题18 + 音量杆30 +
         // 开关(4+25) + 预设(4+25) ≈ 153；普通屏 ≈ 252。
-        val fixedRowsDp = if (compact) 153f else 252f
-        val dialogBudgetDp = screenHeightDp * (if (compact) 0.80f else 0.92f)
         val bandCount = caps.bandCount.coerceAtLeast(1)
-        var bandRowHeight = dp(
-            ((dialogBudgetDp - fixedRowsDp) / bandCount).coerceIn(if (compact) 24f else 38f, 56f).toInt(),
-        )
-        Log.i(
-            TAG,
-            "tuning dialog adaptive: screen=${screenHeightDp}dp compact=$compact " +
-                "budget=${dialogBudgetDp}dp fixed=${fixedRowsDp}dp bandRows=$bandCount row=${bandRowHeight}px",
-        )
-
+        val bandRowHeight = dp(((screenHeightDp * .84f - 134f) / bandCount).toInt().coerceIn(36, 62))
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = ContextCompat.getDrawable(context, R.drawable.bg_tuning_dialog)
-            setPadding(
-                dp(if (compact) 16 else 26),
-                dp(if (compact) 8 else 14),
-                dp(if (compact) 16 else 26),
-                dp(if (compact) 10 else 16),
-            )
+            setBackgroundColor(0xff101920.toInt())
+            setPadding(dp(24), dp(18), dp(24), dp(22))
         }
-        TvFocusStyler.suppressFill(panel)
-
-        fun pill(text: String, action: () -> Unit): TextView = TextView(this).apply {
-            this.text = text
-            textSize = if (compact) 13f else 15f
+        fun control(title: String) = TextView(this).apply {
+            text = title
+            textSize = 17f
+            gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            background = ContextCompat.getDrawable(context, R.drawable.bg_btn_glass)
-            isClickable = true
             isFocusable = true
-            setPadding(dp(10), dp(if (compact) 4 else 6), dp(10), dp(if (compact) 4 else 6))
-            setOnClickListener { action() }
-            TvFocusStyler.installAction(this)
+            setBackgroundResource(R.drawable.bg_deck_card)
         }
-
-        // ── 标题 ──
-        val titleRow = FrameLayout(this)
-        titleRow.addView(
-            label("调音", if (compact) 17 else 23, Color.WHITE).apply {
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                typeface = Typeface.DEFAULT_BOLD
-            },
-            FrameLayout.LayoutParams(-1, -2),
-        )
-        val close = label("×", 22, Color.argb(153, 255, 255, 255)).apply {
-            gravity = Gravity.CENTER
-            isClickable = true
-            isFocusable = true
-            // 圆形底衬让关闭按钮更像可点目标, 而不是一行漂浮的字符。
-            background = ContextCompat.getDrawable(context, R.drawable.bg_close_circle)
-            TvFocusStyler.installAction(this)
-        }
-        titleRow.addView(
-            close,
-            FrameLayout.LayoutParams(dp(44), dp(38), Gravity.END or Gravity.CENTER_VERTICAL),
-        )
-        panel.addView(titleRow, LinearLayout.LayoutParams(-1, -2))
-        // 标题下的金色渐变分隔线: 两端淡出, 提升弹窗精致感且几乎不占高度。
-        panel.addView(
-            View(this).apply { background = ContextCompat.getDrawable(context, R.drawable.bg_dialog_divider) },
-            LinearLayout.LayoutParams(-1, dp(2)).apply { topMargin = dp(if (compact) 4 else 6) },
-        )
-
-        // ── 1. 音量：横向控制杆（即时生效）──
-        // 交互：遥控器按「确认」进入调节态后才能左右调；触控必须按住滑块才能拖动。
-        val volumeTitle = label("音量  $musicVolume%", if (compact) 13 else 16, Color.WHITE).apply {
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        panel.addView(header, LinearLayout.LayoutParams(-1, dp(52)))
+        header.addView(label("调音", 26, Color.WHITE).apply {
             typeface = Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(0, -1, 1f))
+        header.addView(label("A  进入或完成调节     ← →  增减", 15, 0xffacc1c9.toInt()))
+        val close = control("返回   B")
+        header.addView(close, LinearLayout.LayoutParams(dp(100), dp(44)).apply { marginStart = dp(18) })
+        val body = LinearLayout(this)
+        panel.addView(body, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+        val mixer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, dp(24), 0)
         }
-        panel.addView(volumeTitle, LinearLayout.LayoutParams(-1, -2))
+        body.addView(mixer, LinearLayout.LayoutParams(0, -2, .38f))
+        val volumeTitle = label("音乐音量    $musicVolume%", 18, Color.WHITE)
+        mixer.addView(volumeTitle, LinearLayout.LayoutParams(-1, dp(40)))
         var lastVolumeAppliedAt = 0L
         val volumeBar = EqSlider(this).apply {
             setRange(0f, 100f, 100)
@@ -2894,7 +2853,7 @@ class MainActivity : AppCompatActivity() {
             onLevelChanged = { value, fromUser ->
                 if (fromUser) {
                     musicVolume = Math.round(value).coerceIn(0, 100)
-                    volumeTitle.text = "音量  $musicVolume%"
+                    volumeTitle.text = "音乐音量    $musicVolume%"
                     // 按 100ms 节流即时生效，避免每一步都重建音轨。
                     val now = System.currentTimeMillis()
                     if (now - lastVolumeAppliedAt >= 100L) {
@@ -2908,55 +2867,38 @@ class MainActivity : AppCompatActivity() {
                 saveState()
             }
         }
-        panel.addView(volumeBar, LinearLayout.LayoutParams(-1, dp(if (compact) 30 else 44)))
-
-        // ── 2. 均衡器开关（默认关闭）──
-        lateinit var eqSwitch: TextView
-        lateinit var eqArea: LinearLayout
-        fun renderEqEnabled() {
-            eqSwitch.text = if (KtvEqualizer.enabled) "均衡器：开启" else "均衡器：关闭"
-            eqSwitch.setTextColor(if (KtvEqualizer.enabled) Color.rgb(39, 204, 164) else Color.WHITE)
-            // 关闭时预设/频段整体降透明度，直观表达"当前不生效"。
-            eqArea.alpha = if (KtvEqualizer.enabled) 1f else 0.45f
+        mixer.addView(volumeBar, LinearLayout.LayoutParams(-1, dp(48)))
+        val eqSwitch = control("")
+        mixer.addView(eqSwitch, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(16) })
+        val eqArea = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xff151f29.toInt())
+            setPadding(dp(10), dp(10), dp(10), dp(10))
         }
-        eqSwitch = pill(if (KtvEqualizer.enabled) "均衡器：开启" else "均衡器：关闭") {
+        body.addView(eqArea, LinearLayout.LayoutParams(0, -2, .62f))
+        val presetButtons = LinkedHashMap<String, TextView>()
+        fun renderEqEnabled() {
+            eqSwitch.text = if (KtvEqualizer.enabled) "均衡器    开" else "均衡器    关"
+            eqSwitch.setTextColor(if (KtvEqualizer.enabled) GOLD else Color.WHITE)
+            eqArea.alpha = if (KtvEqualizer.enabled) 1f else .66f
+        }
+        eqSwitch.setOnClickListener {
             KtvEqualizer.setEnabled(!KtvEqualizer.enabled)
             renderEqEnabled()
             applyEqualizerSettings()
-            toast(if (KtvEqualizer.enabled) "均衡器已开启" else "均衡器已关闭")
         }
-        panel.addView(
-            eqSwitch,
-            LinearLayout.LayoutParams(dp(if (compact) 170 else 200), -2).apply {
-                topMargin = dp(if (compact) 4 else 8)
-            },
-        )
-
-        eqArea = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        panel.addView(eqArea, LinearLayout.LayoutParams(-1, -2))
-
-        // ── 3. 均衡器预设 ──
-        val presetButtons = LinkedHashMap<String, TextView>()
         fun renderPresets() {
             presetButtons.forEach { (name, view) ->
                 val active = name == KtvEqualizer.preset
-                view.setTextColor(if (active) Color.rgb(255, 204, 92) else Color.WHITE)
-                view.alpha = if (active) 1f else 0.85f
-                // 选中态换金色描边底, 未选中用紫色渐变底 —— 一眼可辨当前预设。
-                view.background = ContextCompat.getDrawable(
-                    this@MainActivity,
-                    if (active) R.drawable.bg_preset_active else R.drawable.bg_tuning_counter,
-                )
+                view.setTextColor(if (active) GOLD else Color.WHITE)
+                if (active) view.background = deckSelection(true)
+                else view.setBackgroundResource(R.drawable.bg_deck_card)
             }
         }
-        val presetRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        eqArea.addView(presetRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(if (compact) 4 else 10) })
-
-        // ── 4. EQ 频段：横向控制杆（每个频段一行：频率 | 滑杆 | 增益）──
-        // 刻度文字用无内边距的 caption：高度由文本自身决定, 不会被固定 dp 裁掉。
+        mixer.addView(label("音效预设", 16, 0xffacc1c9.toInt()), LinearLayout.LayoutParams(-1, dp(46)))
+        val presets = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        mixer.addView(presets, LinearLayout.LayoutParams(-1, -2))
+        eqArea.addView(label("频段增益   /   dB", 16, Color.WHITE), LinearLayout.LayoutParams(-1, dp(38)))
         fun caption(text: String, sp: Int, color: Int): TextView = TextView(this).apply {
             this.text = text
             textSize = sp.toFloat()
@@ -2984,14 +2926,14 @@ class MainActivity : AppCompatActivity() {
             row.addView(
                 caption(
                     bandLabels.getOrElse(index) { "${index + 1}" } + "Hz",
-                    if (compact) 12 else 13,
-                    Color.rgb(206, 200, 238),
+                    if (compact) 14 else 16,
+                    Color.WHITE,
                 ),
-                LinearLayout.LayoutParams(dp(62), -1),
+                LinearLayout.LayoutParams(dp(84), -1),
             )
             val value = caption(
                 eqLevelText(working.getOrElse(index) { 0f }),
-                if (compact) 12 else 13,
+                if (compact) 14 else 16,
                 Color.argb(170, 255, 255, 255),
             )
             valueViews.add(value)
@@ -3003,7 +2945,7 @@ class MainActivity : AppCompatActivity() {
                         working[index] = level
                         value.text = eqLevelText(level)
                         value.setTextColor(
-                            if (level == 0f) Color.argb(170, 255, 255, 255) else Color.rgb(255, 204, 92),
+                            if (level == 0f) Color.argb(170, 255, 255, 255) else GOLD,
                         )
                         // 用户手动改动 → 预设转为「自定义」并自动保存。
                         KtvEqualizer.setLevels(working.copyOf())
@@ -3016,92 +2958,48 @@ class MainActivity : AppCompatActivity() {
             }
             bars.add(bar)
             row.addView(bar, LinearLayout.LayoutParams(0, -1, 1f))
-            row.addView(value, LinearLayout.LayoutParams(dp(58), -1))
+            row.addView(value, LinearLayout.LayoutParams(dp(78), -1))
             bandRows.add(row)
             eqArea.addView(row, LinearLayout.LayoutParams(-1, bandRowHeight))
         }
 
-        KtvEqualizer.appPresetNames().forEach { name ->
-            val presetButton = TextView(this).apply {
-                text = name
-                textSize = if (compact) 13f else 15f
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                isClickable = true
-                isFocusable = true
-                background = ContextCompat.getDrawable(context, R.drawable.bg_tuning_counter)
-                includeFontPadding = false
-                setPadding(dp(6), dp(if (compact) 4 else 7), dp(6), dp(if (compact) 4 else 7))
-                TvFocusStyler.installAction(this)
-                setOnClickListener {
-                    if (name == KtvEqualizer.CUSTOM_PRESET) {
-                        // 保留当前频段值，仅把预设标记为「自定义」。
-                        KtvEqualizer.markCustomPreset()
-                    } else {
+        KtvEqualizer.appPresetNames().chunked(2).forEach { names ->
+            val row = LinearLayout(this)
+            presets.addView(row, LinearLayout.LayoutParams(-1, dp(50)))
+            names.forEach { name ->
+                val button = control(name)
+                presetButtons[name] = button
+                button.setOnClickListener {
+                    if (name == KtvEqualizer.CUSTOM_PRESET) KtvEqualizer.markCustomPreset()
+                    else {
                         KtvEqualizer.applyPreset(name)
                         syncBars()
                     }
                     renderPresets()
                     applyEqualizerSettings()
                 }
+                row.addView(button, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(2),dp(2),dp(2),dp(2)) })
             }
-            presetButtons[name] = presetButton
-            presetRow.addView(
-                presetButton,
-                LinearLayout.LayoutParams(0, -2, 1f).apply {
-                    marginStart = dp(4)
-                    marginEnd = dp(4)
-                },
-            )
         }
         renderEqEnabled()
         renderPresets()
-
         val scroll = android.widget.ScrollView(this).apply { addView(panel) }
         val dialog = AlertDialog.Builder(this).setView(scroll).create()
+        bindDeckPanelKeys(dialog)
         close.setOnClickListener { dialog.dismiss() }
         dialog.restoreSourceFocusOnDismiss()
-        dialog.showForTv(afterShow = {
+        dialog.setOnShowListener {
             dialog.window?.apply {
-                setBackgroundDrawableResource(android.R.color.transparent)
-                attributes = attributes.apply { dimAmount = 0.72f }
-                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                val w = minOf(dp(920), (metrics.widthPixels * .94f).toInt())
+                panel.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                setLayout(w, minOf(panel.measuredHeight, (metrics.heightPixels * .93f).toInt()))
+                setDimAmount(.66f)
             }
-            // 两遍自适应：先按内容实测高度判断是否超出可用空间，超出就只压缩 EQ 频段区
-            // （文字行 wrap_content 保持不变），最后再收敛窗口尺寸。
-            val availableHeight = (metrics.heightPixels * 0.92f).toInt()
-            val maxContentHeight = (availableHeight - dp(24)).coerceAtLeast(dp(150))
-            val probeWidth = min(dp(760), (metrics.widthPixels * 0.94f).toInt())
-            panel.measure(
-                View.MeasureSpec.makeMeasureSpec(probeWidth, View.MeasureSpec.AT_MOST),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            )
-            val overflow = panel.measuredHeight - maxContentHeight
-            if (overflow > 0 && bandRows.isNotEmpty()) {
-                val shrunk = (bandRowHeight - overflow / bandRows.size).coerceAtLeast(dp(26))
-                Log.i(
-                    TAG,
-                    "tuning dialog shrink band rows: measured=${panel.measuredHeight}px " +
-                        "max=${maxContentHeight}px row=$bandRowHeight->$shrunk",
-                )
-                if (shrunk < bandRowHeight) {
-                    bandRowHeight = shrunk
-                    bandRows.forEach { row ->
-                        row.layoutParams = row.layoutParams.apply { height = bandRowHeight }
-                    }
-                }
-            }
-            // 最终兜底：宽度上限 + 内容区高度上限（仍放不下时弹窗内滚动，绝不裁切）。
-            // 紧凑屏宽度比收到 0.72 —— 弹窗明显小于屏幕、四周留白，视觉更协调。
-            fitDialogToScreen(
-                dialog = dialog,
-                scroll = scroll,
-                content = panel,
-                preferredWidthDp = 760,
-                widthRatio = if (compact) 0.72f else 0.94f,
-            )
-            volumeBar.requestFocus()
-        })
+            volumeBar.requestFocusFromTouch()
+        }
+        dialog.show()
     }
 
     private fun controlRow(
@@ -3425,6 +3323,7 @@ class MainActivity : AppCompatActivity() {
                 if (!isDestroyed && !isFinishing && remoteServer.port() == port) {
                     if (deckUrl != next) {
                         deckUrl = next
+                        mobileDialogUpdate?.invoke(next)
                         updateMobileQrOverlay()
                         updateFullScreenQrOverlay()
                     }
@@ -3444,6 +3343,22 @@ class MainActivity : AppCompatActivity() {
     private fun showMobileRemoteDialog() {
         if (!remoteServer.isRunning()) startRemoteServer()
         refreshBridge(true)
+    }
+
+    private fun bindDeckPanelKeys(dialog: AlertDialog) {
+        dialog.setOnKeyListener { _, code, event ->
+            when {
+                code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_ESCAPE -> {
+                    if (event.action == KeyEvent.ACTION_UP) dialog.dismiss()
+                    true
+                }
+                code == KeyEvent.KEYCODE_BUTTON_A && dialog.currentFocus !is EqSlider -> {
+                    if (event.action == KeyEvent.ACTION_UP) dialog.currentFocus?.performClick()
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     private fun presentMobileDialog() {
@@ -3466,111 +3381,64 @@ class MainActivity : AppCompatActivity() {
                 .create().showForTv(DialogInterface.BUTTON_POSITIVE)
             return
         }
-        // 分辨率自适应：横版布局 —— 二维码居左、文字/按钮居右，面板又宽又扁
-        // (~60% 屏宽、<45% 屏高)，屏幕居中，只占少量画面，不遮挡底下内容。
         val metrics = resources.displayMetrics
-        val screenHeightDp = metrics.heightPixels / metrics.density
-        val compact = screenHeightDp < 620f
-        val qrSide = min(
-            (screenHeightDp * 0.30f).toInt(),
-            if (compact) 135 else 216,
-        ).coerceAtLeast(96)
+        val side = minOf(dp(284), (metrics.heightPixels * .52f).toInt(), (metrics.widthPixels * .39f).toInt())
         val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            background = ContextCompat.getDrawable(context, R.drawable.bg_tuning_dialog)
-            setPadding(
-                dp(if (compact) 14 else 20),
-                dp(if (compact) 10 else 14),
-                dp(if (compact) 16 else 22),
-                dp(if (compact) 10 else 14),
-            )
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(0xff101920.toInt())
+            setPadding(dp(24), dp(24), dp(24), dp(24))
         }
-        // 左：白色圆角卡片承载二维码，对比度更好、更精致。
-        val qrCard = FrameLayout(this).apply {
-            background = ContextCompat.getDrawable(context, R.drawable.bg_qr_card)
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+        val code = ImageView(this).apply {
+            contentDescription = "扫码点歌"
+            setImageBitmap(qrBitmap(url, side))
         }
-        // 位图按最终显示尺寸生成，保证任何分辨率下二维码都清晰可扫。
-        val qr = ImageView(this)
-        qr.setImageBitmap(qrBitmap(url, dp(qrSide)))
-        qrCard.addView(qr, FrameLayout.LayoutParams(dp(qrSide), dp(qrSide)))
-        panel.addView(qrCard, LinearLayout.LayoutParams(-2, -2))
-        // 右：标题 + 金色分隔线 + 说明 + 地址 + 确定按钮。
-        val lanAddress = android.net.Uri.parse(url).authority.orEmpty()
+        panel.addView(code, LinearLayout.LayoutParams(side, side))
         val info = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(if (compact) 14 else 18), 0, 0, 0)
+            gravity = Gravity.CENTER_VERTICAL
         }
-        // 右列固定宽度: 横版布局下避免被压缩导致地址/文案被截断。
-        val infoWidth = dp(if (compact) 196 else 240)
-        info.addView(
-            label("扫码点歌", if (compact) 16 else 20, Color.WHITE).apply {
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                setTypeface(typeface, Typeface.BOLD)
-            },
-            LinearLayout.LayoutParams(-1, -2),
-        )
-        info.addView(
-            View(this).apply {
-                background = ContextCompat.getDrawable(context, R.drawable.bg_dialog_divider)
-            },
-            LinearLayout.LayoutParams(-1, dp(2)).apply { topMargin = dp(5); bottomMargin = dp(6) },
-        )
-        val tip = label(
-            "手机连接同一局域网\n后扫码点歌",
-            if (compact) 12 else 14,
-            Color.argb(214, 255, 255, 255),
-        )
-        tip.gravity = Gravity.CENTER
-        info.addView(tip, LinearLayout.LayoutParams(-1, -2))
-        if (lanAddress.isNotEmpty()) {
-            val addressLine = label(lanAddress, if (compact) 12 else 14, GOLD).apply {
-                gravity = Gravity.CENTER
-                setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
-                maxLines = 1
-            }
-            info.addView(
-                addressLine,
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) },
-            )
+        panel.addView(info, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(32) })
+        fun line(title: String, sp: Int, tint: Int, height: Int) = TextView(this).apply {
+            text = title
+            textSize = sp.toFloat()
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(tint)
+            info.addView(this, LinearLayout.LayoutParams(-1, dp(height)))
         }
-        val confirm = TextView(this).apply {
-            text = "确 定"
-            textSize = if (compact) 13f else 15f
-            setTextColor(Color.WHITE)
+        val status = line("●  点歌服务已连接", 15, GOLD, 30)
+        line("扫码点歌", 32, Color.WHITE, 64).typeface = Typeface.DEFAULT_BOLD
+        line("手机连接同一局域网后，\n用相机扫码即可选歌。", 17, 0xffbdccd3.toInt(), 68)
+        val close = line("返回    B", 17, Color.WHITE, 48).apply {
             gravity = Gravity.CENTER
-            isClickable = true
             isFocusable = true
-            background = ContextCompat.getDrawable(context, R.drawable.bg_confirm_gold)
-            setPadding(dp(30), dp(if (compact) 6 else 8), dp(30), dp(if (compact) 6 else 8))
+            setBackgroundResource(R.drawable.bg_deck_card)
+            (layoutParams as LinearLayout.LayoutParams).topMargin = dp(20)
         }
-        info.addView(
-            confirm,
-            LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(if (compact) 8 else 12) },
-        )
-        panel.addView(info, LinearLayout.LayoutParams(infoWidth, -2))
-        val scroll = android.widget.ScrollView(this).apply { addView(panel) }
-        var dialogRef: AlertDialog? = null
-        confirm.setOnClickListener { dialogRef?.dismiss() }
-        val dialog = AlertDialog.Builder(this)
-            .setView(scroll)
-            .create()
-        dialogRef = dialog
-        dialog.showForTv {
-            fitDialogToScreen(
-                dialog = dialog,
-                scroll = scroll,
-                content = panel,
-                preferredWidthDp = if (compact) 440 else 570,
-                widthRatio = 0.9f,
-            )
-            TvFocusStyler.installAction(confirm)
-            confirm.requestFocus()
+        val dialog = AlertDialog.Builder(this).setView(panel).create()
+        bindDeckPanelKeys(dialog)
+        close.setOnClickListener { dialog.dismiss() }
+        mobileDialogUpdate = { next ->
+            code.setImageBitmap(if (next.isBlank()) null else qrBitmap(next, side))
+            status.text = if (next.isBlank()) "正在重新连接…" else "●  点歌服务已连接"
         }
+        dialog.restoreSourceFocusOnDismiss()
+        dialog.setOnShowListener {
+            dialog.window?.apply {
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                setLayout(minOf(dp(680), (metrics.widthPixels * .92f).toInt()), -2)
+                setDimAmount(.68f)
+            }
+            close.requestFocusFromTouch()
+        }
+        dialog.setOnCancelListener { mobileDialogUpdate = null }
+        panel.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) { mobileDialogUpdate = null }
+        })
+        dialog.show()
     }
+
+    private var mobileDialogUpdate: ((String) -> Unit)? = null
 
     private fun restartRemoteServer() {
         remoteServer.stop()
@@ -3580,41 +3448,58 @@ class MainActivity : AppCompatActivity() {
         main.postDelayed({ showMobileRemoteDialog() }, 180)
     }
 
-    private fun updateMobileQrOverlay() {
-        val root = findViewById<FrameLayout?>(R.id.layout_root) ?: return
-        mobileQrOverlay?.let { root.removeView(it) }
-        mobileQrOverlay = null
-        if (prefs()?.getBoolean(KEY_SHOW_MOBILE_QR, false) != true) return
-        val url = remoteUrl()
-        if (url.isBlank()) return
+    private fun songCode(url: String, side: Int, caption: Boolean): LinearLayout {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(6), dp(6), dp(6), dp(4))
-            setBackgroundColor(Color.argb(205, 255, 255, 255))
-            addView(ImageView(this@MainActivity).apply {
-                setImageBitmap(qrBitmap(url, dp(112)))
-                contentDescription = "手机点歌二维码"
-            }, LinearLayout.LayoutParams(dp(116), dp(116)))
-            addView(TextView(this@MainActivity).apply {
-                text = "手机点歌"
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(19, 43, 52))
-            }, LinearLayout.LayoutParams(-1, dp(24)))
+            setBackgroundColor(0xff101920.toInt())
+            UiCompat.setElevation(this, dp(12).toFloat())
             setOnClickListener { showMobileRemoteDialog() }
+            isFocusable = false
+            tag = url to side
         }
-        val params = FrameLayout.LayoutParams(dp(128), dp(152), Gravity.END or Gravity.BOTTOM).apply {
-            rightMargin = dp(20)
-            bottomMargin = dp(76)
-        }
-        root.addView(box, params)
-        // 二维码浮层是展示型表面: 被焦点填充盖住会直接遮掉二维码。
+        box.addView(ImageView(this).apply {
+            contentDescription = "放大手机点歌二维码"
+            setImageBitmap(qrBitmap(url, side))
+        }, LinearLayout.LayoutParams(side, side))
+        if (caption) box.addView(TextView(this).apply {
+            text = "扫码点歌"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(GOLD)
+        }, LinearLayout.LayoutParams(side, dp(24)))
         TvFocusStyler.suppressFill(box)
+        return box
+    }
+
+    private fun updateMobileQrOverlay() {
+        val root = playerLayerRoot ?: return
+        val bounds = player?.layoutParams as? FrameLayout.LayoutParams ?: return
+        val url = if (isFullScreen || (chartRail != null && !chartMini) ||
+            (currentSong == null && player?.isPlaying != true) || bounds.height <= 0) "" else remoteUrl()
+        if (url.isBlank()) {
+            mobileQrOverlay?.visibility = View.GONE
+            return
+        }
+        val side = minOf(dp(90), (bounds.height * .28f).toInt().coerceAtLeast(dp(50)))
+        val x = bounds.leftMargin + bounds.width - side - dp(8)
+        val y = bounds.topMargin + dp(8)
+        val old = mobileQrOverlay
+        if (old != null && old.tag == (url to side)) {
+            val params = old.layoutParams as FrameLayout.LayoutParams
+            if (params.leftMargin != x || params.topMargin != y) {
+                params.leftMargin = x
+                params.topMargin = y
+                old.layoutParams = params
+            }
+            old.visibility = View.VISIBLE
+            return
+        }
+        old?.let { root.removeView(it) }
+        val box = songCode(url, side, false)
+        root.addView(box, FrameLayout.LayoutParams(side, side).apply { leftMargin = x; topMargin = y })
         mobileQrOverlay = box
     }
 
-    /** 全屏播放时固定显示在右上角的小型手机点歌二维码。 */
     private fun updateFullScreenQrOverlay() {
         val container = fullScreenContainer ?: return
         fullScreenQrOverlay?.let { container.removeView(it) }
@@ -3622,52 +3507,13 @@ class MainActivity : AppCompatActivity() {
         if (!isFullScreen) return
         val url = remoteUrl()
         if (url.isBlank()) return
-        val qrSize = dp(if (compactUi) 68 else 84)
-        val totalWidth = dp(if (compactUi) 78 else 96)
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(4), dp(4), dp(3))
-            setBackgroundColor(Color.argb(218, 255, 255, 255))
-            UiCompat.setElevation(this, dp(12).toFloat())
-            addView(ImageView(this@MainActivity).apply {
-                setImageBitmap(qrBitmap(url, qrSize))
-                contentDescription = "扫码手机点歌"
-            }, LinearLayout.LayoutParams(qrSize, qrSize))
-            addView(TextView(this@MainActivity).apply {
-                text = "扫码点歌"
-                textSize = if (compactUi) 9f else 10f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(19, 43, 52))
-                includeFontPadding = false
-            }, LinearLayout.LayoutParams(-1, dp(if (compactUi) 16 else 18)))
-            setOnClickListener { showMobileRemoteDialog() }
-        }
-        val params = FrameLayout.LayoutParams(totalWidth, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.TOP).apply {
-            topMargin = dp(8)
-            rightMargin = dp(10)
-        }
-        container.addView(box, params)
-        box.bringToFront()
-        // 跟随控制层显隐：控制层收起时二维码也不显示(新建时按当前状态初始化)。
-        box.visibility = if (fullScreenChromeVisible) View.VISIBLE else View.GONE
-        // 同手机点歌二维码: 展示型表面不做焦点填充。
-        TvFocusStyler.suppressFill(box)
+        val side = minOf(dp(112), (resources.displayMetrics.heightPixels * .17f).toInt())
+        val box = songCode(url, side, true)
+        container.addView(box, FrameLayout.LayoutParams(side, -2, Gravity.END or Gravity.TOP).apply {
+            topMargin = dp(16)
+            rightMargin = dp(20)
+        })
         fullScreenQrOverlay = box
-    }
-
-    private fun showMobileRemoteSettings() {
-        val enabled = prefs()?.getBoolean(KEY_SHOW_MOBILE_QR, false) == true
-        AlertDialog.Builder(this)
-            .setTitle("手机点歌")
-            .setSingleChoiceItems(arrayOf("仅在菜单中显示二维码", "播放页右下角显示二维码"), if (enabled) 1 else 0) { dialog, which ->
-                prefs()?.edit()?.putBoolean(KEY_SHOW_MOBILE_QR, which == 1)?.apply()
-                updateMobileQrOverlay()
-                dialog.dismiss()
-            }
-            .setNeutralButton("查看二维码") { _, _ -> showMobileRemoteDialog() }
-            .setNegativeButton("关闭", null)
-            .create().showForTv()
     }
 
     private fun startRemoteServer() {
@@ -7709,6 +7555,7 @@ class MainActivity : AppCompatActivity() {
             overlay.layoutParams = overlayParams
             overlay.visibility = if (isFullScreen) View.GONE else View.VISIBLE
         }
+        updateMobileQrOverlay()
         updatePlaybackNoticeBounds()
     }
 
@@ -7830,6 +7677,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun refreshNowPlayingLabels() {
         updateChartPlayer()
+        updateMobileQrOverlay()
         playerTouchOverlay?.let {
             val idle = currentSong == null && player?.isPlaying != true && !isFullScreen
             if (idle && it.background !is DeckIdle) it.background = DeckIdle()
@@ -10971,7 +10819,8 @@ class MainActivity : AppCompatActivity() {
         }
         group("01    发现音乐", "快搜" to {showQuickSearchPage()}, "排行榜" to {loadHotSongs()}, "歌星" to {loadSingers()}, "分类" to {loadCategoryPlaylists()})
         group("02    我的音乐", "已点 · ${orderQueue?.size ?: 0}" to {showOrderListPage()}, "收藏" to {loadFavorites()}, "常唱" to {loadSangHistory()}, "本地" to {showLocalPage()})
-        group("03    点歌台", "首页" to {showHomePage()}, "手机点歌" to {showMobileRemoteDialog()}, "调音" to {btnTopTone?.performClick();Unit}, "设置" to {showSettingsPage()})
+        group("03    专题", "戏曲" to {browsePage = 0; loadTagGroupPage("戏曲")}, "广场舞" to {loadKeywordSongs("广场舞")})
+        group("04    点歌台", "首页" to {showHomePage()}, "手机点歌" to {showMobileRemoteDialog()}, "调音" to {btnTopTone?.performClick();Unit}, "设置" to {showSettingsPage()})
         sheet.setContentView(surface)
         sheet.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         sheet.setOnKeyListener { _, code, event ->
@@ -10988,7 +10837,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         sheet.show()
-        sheet.window?.setLayout(minOf(dp(934),(resources.displayMetrics.widthPixels*.94f).toInt()),dp(422))
+        sheet.window?.setLayout(minOf(dp(934),(resources.displayMetrics.widthPixels*.94f).toInt()),minOf(dp(520),(resources.displayMetrics.heightPixels*.92f).toInt()))
         sheet.window?.setDimAmount(.68f)
         surface.alpha=0f
         surface.translationY=dp(24).toFloat()
@@ -11492,7 +11341,7 @@ class MainActivity : AppCompatActivity() {
         private val DIVIDER = Color.argb(80, 241, 241, 241)
         private const val PREFS = "ktv"
         private const val KEY_CATALOG_URL = "catalog_url"
-        private const val KEY_SHOW_MOBILE_QR = "show_mobile_qr"
+
         private const val REQUEST_MIC_PERMISSION = 12
 
         private const val TAG = "MainActivity"
