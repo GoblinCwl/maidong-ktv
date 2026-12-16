@@ -111,7 +111,19 @@ class QuickSearchAdapter(
                 ellipsize = TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        val prompt = TextView(context).apply {
+            text = "A  点歌   R3  更多"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(140,255,219))
+            visibility = View.GONE
+        }
+        addView(prompt,LinearLayout.LayoutParams(dp(132),-1))
+        setOnFocusChangeListener { _, active ->
+            prompt.visibility = if (active) View.VISIBLE else View.GONE
+        }
         addView(ImageView(context).apply {
+            contentDescription = "更多操作"
             setImageResource(R.drawable.deck_more)
             setOnClickListener { onSongMore(song) }
             setPadding(dp(8), dp(8), dp(8), dp(8))

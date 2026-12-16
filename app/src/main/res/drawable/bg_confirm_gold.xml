@@ -5,6 +5,6 @@
         android:startColor="#FF256E69"
         android:centerColor="#FF1F615D"
         android:endColor="#FF105348" />
-    <corners android:radius="22dp" />
+
     <stroke android:width="1dp" android:color="#66FFFFFF" />
 </shape>

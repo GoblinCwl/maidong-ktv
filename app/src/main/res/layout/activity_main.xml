@@ -21,8 +21,8 @@
         android:layout_gravity="top"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="28dp"
-        android:paddingEnd="18dp"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
         android:background="@drawable/bg_top_bar">
 
         <!-- 左侧 logo -->
@@ -60,8 +60,8 @@
             android:textSize="15sp" />
 
         <TextView android:id="@+id/deck_menu" android:layout_width="wrap_content"
-            android:layout_height="40dp" android:paddingHorizontal="15dp" android:layout_marginStart="10dp"
-            android:gravity="center" android:text="目录   ·   VIEW" android:textStyle="bold"
+            android:layout_height="40dp" android:paddingStart="15dp" android:paddingEnd="15dp" android:layout_marginStart="10dp"
+            android:gravity="center" android:text="目录" android:textStyle="bold"
             android:textSize="15sp" android:textColor="#90F9D4" android:focusable="true"
             android:background="@drawable/bg_deck_card" />
         <View
@@ -310,7 +310,7 @@
                         android:ellipsize="end"
                         android:text="当前: 未知  下首: 未知"
                         android:textColor="#FFE0E0FF"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
                 </LinearLayout>
 
                 <!-- 播放器 -->
@@ -355,7 +355,7 @@
                             android:layout_marginTop="2dp"
                             android:text=""
                             android:textColor="#B3E0E0E0"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
                     </LinearLayout>
 
                     <!-- 下载进度覆盖 -->
@@ -394,7 +394,7 @@
                             android:layout_gravity="center"
                             android:text=""
                             android:textColor="#99E0E0E0"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
                     </LinearLayout>
                 </FrameLayout>
 
@@ -614,7 +614,7 @@
                             android:paddingEnd="14dp"
                             android:text="↩ 返回"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="12sp" />
+                            android:textSize="14sp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -683,24 +683,24 @@
 
                     <TextView
                         android:id="@+id/btn_prev_page"
-                        android:layout_width="76dp"
+                        android:layout_width="98dp"
                         android:layout_height="30dp"
                         android:gravity="center"
                         android:background="@drawable/bg_btn_pager"
                         android:text="LB   上一页"
                         android:textColor="#FFF"
-                        android:textSize="12sp"
+                        android:textSize="14sp"
                         android:layout_marginEnd="8dp" />
 
                     <TextView
                         android:id="@+id/btn_next_page"
-                        android:layout_width="76dp"
+                        android:layout_width="98dp"
                         android:layout_height="30dp"
                         android:gravity="center"
                         android:background="@drawable/bg_btn_pager"
                         android:text="下一页   RB"
                         android:textColor="#FFF"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -858,7 +858,7 @@
                     android:paddingBottom="2dp"
                     android:text=""
                     android:textColor="#FFFFFFFF"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
             </FrameLayout>
         </LinearLayout>
     </FrameLayout>

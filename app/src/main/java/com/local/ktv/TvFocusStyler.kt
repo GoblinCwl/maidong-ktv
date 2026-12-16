@@ -10,7 +10,7 @@ import android.view.ViewGroup
 import java.util.Collections
 import java.util.WeakHashMap
 
-/** Applies the original OTT red-to-orange focus fill to remote-control targets. */
+/** Use a consistent flat focus state for keyboard and remote navigation. */
 object TvFocusStyler {
     private val installed = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
     private val fillSuppressed = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
@@ -58,31 +58,7 @@ object TvFocusStyler {
         if (!force && view.background?.isStateful == true) return
         if (!installed.add(view) && !force) return
         val normal = view.background ?: ColorDrawable(Color.TRANSPARENT)
-        val normalShape = normal as? GradientDrawable
-        val normalCornerRadius = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            runCatching { normalShape?.cornerRadius }.getOrNull()
-        } else {
-            null
-        }
-        val normalCornerRadii = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            // Android 9's GradientDrawable getter throws when the shape uses a
-            // uniform radius and therefore has no per-corner array.
-            runCatching { normalShape?.cornerRadii?.clone() }.getOrNull()
-        } else {
-            null
-        }
-        fun focusFill() = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(12, 103, 86), Color.rgb(11, 77, 74)),
-            ).apply {
-                when {
-                    normalCornerRadii != null -> cornerRadii = normalCornerRadii.clone()
-                    normalCornerRadius != null -> cornerRadius = normalCornerRadius
-                    else -> cornerRadius = view.resources.displayMetrics.density * 7f
-                }
-                setStroke((view.resources.displayMetrics.density + 0.5f).toInt(), Color.argb(255, 102, 255, 208))
-            }
-
+        fun focusFill() = ColorDrawable(Color.rgb(28,73,66))
         view.background = StateListDrawable().apply {
             // Focus must never retain the normal drawable. Platform Buttons and a
             // few legacy OTT assets use rectangular grey insets which remain visible

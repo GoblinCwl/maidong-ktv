@@ -21,8 +21,7 @@ internal class DeckArt(private val index: Int) : Drawable() {
         c.save()
         c.translate(bounds.left.toFloat(),bounds.top.toFloat())
         val rect = RectF(0f,0f,w,h)
-        val r = w*.066f
-        c.clipPath(Path().apply { addRoundRect(rect,r,r,Path.Direction.CW) })
+        c.clipRect(rect)
         ink.shader = LinearGradient(0f,0f,w*.2f,h,base,0xff101c28.toInt(),Shader.TileMode.CLAMP)
         c.drawRect(rect,ink)
         ink.shader = null
@@ -122,7 +121,7 @@ internal class DeckIdle : Drawable() {
         c.save()
         c.translate(bounds.left.toFloat(),bounds.top.toFloat())
         val rect=RectF(0f,0f,w,h)
-        c.clipPath(Path().apply { addRoundRect(rect,h*.045f,h*.045f,Path.Direction.CW) })
+        c.clipRect(rect)
         p.shader=LinearGradient(0f,0f,w,h,0xff173c43.toInt(),0xff101a32.toInt(),Shader.TileMode.CLAMP)
         c.drawRect(rect,p)
         p.shader=null

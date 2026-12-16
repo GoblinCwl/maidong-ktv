@@ -165,15 +165,36 @@ class SongListAdapter(
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.ott_bg_item)
-            val badge = text(order.toString().padStart(2,'0'),18,
-                if (order<=3) Color.rgb(112,244,202) else Color.LTGRAY,Gravity.CENTER)
-            addView(badge, LinearLayout.LayoutParams(dp(47), dp(48)))
-            addView(songInfo(song, stacked = false), LinearLayout.LayoutParams(0, dp(48), 1f))
-            if (!state.local || state.queued) {
-                addView(icon(if (state.queued) R.drawable.deck_ctrl_orderlist else R.drawable.deck_download, null), LinearLayout.LayoutParams(dp(40), dp(40)))
+            background = deckSelection()
+            val accent=Color.rgb(117,242,202)
+            val number=text(order.toString().padStart(2,'0'),18,
+                if(order<=3)accent else Color.rgb(154,170,178),Gravity.CENTER)
+            number.typeface=android.graphics.Typeface.MONOSPACE
+            addView(number,LinearLayout.LayoutParams(dp(72),-1))
+            val name=song.title.orEmpty()
+            val title=text(name.removeSuffix("(HD)"),19,Color.WHITE,Gravity.CENTER_VERTICAL)
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            title.setPadding(0,0,dp(16),0)
+            addView(title,LinearLayout.LayoutParams(0,-1,1.45f))
+            addView(text(song.singer.orEmpty(),17,Color.rgb(180,193,201),Gravity.CENTER_VERTICAL),
+                LinearLayout.LayoutParams(0,-1,1f))
+            val status=when {
+                state.current -> "播放中"
+                state.queued -> "已点"
+                state.downloading -> "${state.progress}%"
+                state.local -> "本地"
+                else -> "＋ 点歌"
             }
-            addView(icon(R.drawable.deck_more) { callbacks.onMore(song) }, LinearLayout.LayoutParams(dp(40), dp(40)))
+            val action=text(status,15,accent,Gravity.CENTER)
+            addView(action,LinearLayout.LayoutParams(dp(96),-1))
+            val more=icon(R.drawable.deck_more) {callbacks.onMore(song)}
+            more.contentDescription="更多操作"
+            more.background=deckSelection()
+            addView(more,LinearLayout.LayoutParams(dp(50),dp(44)))
+            setOnFocusChangeListener { _, active ->
+                action.text=if(active && !state.queued && !state.current) "A  点歌" else status
+                title.setTextColor(if(active)accent else Color.WHITE)
+            }
             configureSongCard(this, song, index)
         }
     }

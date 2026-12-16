@@ -2466,7 +2466,7 @@ class MainActivity : AppCompatActivity() {
         val networkBadge = label("● 网络未连接", 14, Color.WHITE).apply {
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                cornerRadius = dp(11).toFloat()
+                cornerRadius = 0f
                 setColor(Color.rgb(198, 40, 74))
                 setStroke(dp(1), Color.argb(140, 255, 255, 255))
             }
@@ -2497,7 +2497,7 @@ class MainActivity : AppCompatActivity() {
         controls.setPadding(dp(12), dp(5), dp(12), dp(5))
         // 半透明深色圆角底衬: 保证图标/文字压在明亮 MV 画面上也清晰可读。
         controls.background = GradientDrawable().apply {
-            cornerRadius = dp(14).toFloat()
+            cornerRadius = 0f
             setColor(Color.argb(135, 0, 0, 0))
         }
         val controlItems = ArrayList<View>(7)
@@ -2643,6 +2643,7 @@ class MainActivity : AppCompatActivity() {
         fullScreenContainer!!.setOnClickListener(null)
         fullScreenContainer!!.setVisibility(View.GONE)
         isFullScreen = false
+        if(chartRail!=null && !chartMini) player?.translationX = -resources.displayMetrics.widthPixels * 2f
         playerReturnHost?.let {
             activePlayerHost = it
             applyPlayerBounds(it)
@@ -6544,7 +6545,7 @@ class MainActivity : AppCompatActivity() {
                 iconTint?.let { ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(it)) }
                 setPadding(dp(14), dp(14), dp(14), dp(14))
                 background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
+                    shape = GradientDrawable.RECTANGLE
                     setColor(Color.rgb(23, 60, 65))
                 }
             }, LinearLayout.LayoutParams(dp(60), dp(60)))
@@ -7202,7 +7203,7 @@ class MainActivity : AppCompatActivity() {
     ): GradientDrawable {
         val gd = GradientDrawable()
         gd.setColor(bgColor)
-        gd.setCornerRadius(dp(cornerRadiusDp).toFloat())
+        gd.setCornerRadius(0f)
         if (strokeColor != 0 && strokeWidthDp > 0) {
             gd.setStroke(dp(strokeWidthDp), strokeColor)
         }
@@ -7408,7 +7409,7 @@ class MainActivity : AppCompatActivity() {
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
                     intArrayOf(Color.rgb(30, 134, 114), Color.rgb(33, 74, 93))
-                ).apply { shape = GradientDrawable.OVAL; setStroke(dp(3), Color.argb(210, 255, 255, 255)) }
+                ).apply { shape = GradientDrawable.RECTANGLE; setStroke(dp(3), Color.argb(210, 255, 255, 255)) }
                 visibility = View.GONE
                 alpha = 0f
                 UiCompat.setElevation(this, dp(9).toFloat())
@@ -7543,6 +7544,7 @@ class MainActivity : AppCompatActivity() {
      * 首页 - 仿原版3列布局(视频+4卡片+新歌榜海报)
      */
     private fun showHomePage() {
+        closeCharts()
         findViewById<TextView>(R.id.deck_menu).text = "目录   ·   VIEW"
         if (!restoringFocusRoute) focusReturnStack.clear()
         browseRequestVersion++
@@ -7559,7 +7561,7 @@ class MainActivity : AppCompatActivity() {
         topBar?.apply {
             visibility = View.VISIBLE
             translationY = 0f
-            setBackgroundResource(R.drawable.bg_top_bar)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         textLogo?.visibility = View.VISIBLE
         topBrandName?.visibility = View.VISIBLE
@@ -7586,12 +7588,13 @@ class MainActivity : AppCompatActivity() {
      * @param breadcrumb 面包屑显示文字(主页 / xxx)
      */
     private fun showSubPageShell(breadcrumb: String) {
+        closeCharts()
         rememberReturnPointIfNeeded(breadcrumb)
         browseRequestVersion++
         visibleSongs.clear()
         visibleSingers.clear()
         songList?.adapter = tvAdapter()
-        findViewById<TextView>(R.id.deck_menu).text = "目录  /  " + breadcrumb.substringAfterLast("/").trim().take(6)
+        findViewById<TextView>(R.id.deck_menu).text = "目录"
         currentPage = breadcrumb
         if (homeLayout != null) homeLayout!!.setVisibility(View.GONE)
         clearHomeTopFocusNavigation()
@@ -7673,6 +7676,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyPlayerBounds(host: View) {
+        if (chartRail != null && !chartMini) return
         val root = playerLayerRoot ?: return
         val video = player ?: return
         if (host.width <= 0 || host.height <= 0 || host.visibility != View.VISIBLE) return
@@ -7723,6 +7727,7 @@ class MainActivity : AppCompatActivity() {
         params.topMargin = 0
         video.layoutParams = params
         playerFocusBorder?.visibility = View.GONE
+        video.translationX=0f
         video.bringToFront()
         songIntroNotice?.bringToFront()
         songIntroIcon?.bringToFront()
@@ -7777,7 +7782,7 @@ class MainActivity : AppCompatActivity() {
         notice.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(Color.rgb(46, 139, 125), Color.rgb(21, 76, 84))
-        ).apply { shape = GradientDrawable.OVAL }
+        ).apply { shape = GradientDrawable.RECTANGLE }
         updatePlaybackNoticeBounds()
         notice.visibility = View.VISIBLE
         notice.alpha = 0f
@@ -7799,7 +7804,7 @@ class MainActivity : AppCompatActivity() {
         notice.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(Color.rgb(28, 134, 119), Color.rgb(17, 92, 95), Color.argb(20, 17, 92, 95))
-        ).apply { cornerRadius = dp(3).toFloat() }
+        ).apply { cornerRadius = 0f }
         updatePlaybackNoticeBounds()
         notice.visibility = View.VISIBLE
         songIntroIcon?.visibility = View.VISIBLE
@@ -7828,6 +7833,7 @@ class MainActivity : AppCompatActivity() {
      * 真正变化时才写 View, 因此可以安全地由 `lyricTicker` 每 500ms 调用一次。
      */
     private fun refreshNowPlayingLabels() {
+        updateChartPlayer()
         playerTouchOverlay?.let {
             val idle = currentSong == null && player?.isPlaying != true && !isFullScreen
             if (idle && it.background !is DeckIdle) it.background = DeckIdle()
@@ -8276,13 +8282,13 @@ class MainActivity : AppCompatActivity() {
         ))
         val normal = GradientDrawable().apply {
             setColor(if (selected) Color.argb(30, 103, 238, 193) else Color.TRANSPARENT)
-            cornerRadius = dp(4).toFloat()
+            cornerRadius = 0f
         }
         val focused = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(Color.rgb(12, 103, 86), Color.rgb(11, 77, 74)),
         ).apply {
-            cornerRadius = dp(4).toFloat()
+            cornerRadius = 0f
             setStroke(dp(1), Color.argb(150, 255, 255, 255))
         }
         tab.background = StateListDrawable().apply {
@@ -8461,7 +8467,8 @@ class MainActivity : AppCompatActivity() {
         showSubPageShell("主页 / 排行榜")
         setupTabs()
         if (keyboardArea != null) keyboardArea!!.setVisibility(View.GONE)
-        rankCategoryGrid?.visibility = View.VISIBLE
+        rankCategoryGrid?.visibility = View.GONE
+        openCharts()
         listTitle!!.setText("排行榜")
         browseMode = "rank"
         browseParam = ""
@@ -8503,87 +8510,167 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 按榜单名挑专属主题图, 未命中回退默认奖杯。 */
-    private fun rankIconRes(title: String): Int = when {
-        title.contains("舞") -> R.drawable.deck_sound
-        title.contains("新歌") -> R.drawable.deck_ctrl_orderlist
-        title.contains("热歌") -> R.drawable.deck_favorite
-        title.contains("飙升") -> R.drawable.deck_top
-        title.contains("抖音") -> R.drawable.deck_ctrl_music_accomp
-        title.contains("内地") -> R.drawable.deck_ctrl_music_origin
-        title.contains("香港") -> R.drawable.deck_play
-        title.contains("台湾") -> R.drawable.deck_ctrl_replay
-        else -> R.drawable.deck_ctrl_volume
+    private var chartRail: LinearLayout? = null
+    private var chartHeading: TextView? = null
+    private var chartRestore: (() -> Unit)? = null
+    private var chartMini = false
+
+    private fun closeCharts() {
+        chartRestore?.invoke()
+        chartRestore = null
+        chartRail = null
+        chartHeading = null
+        chartMini = false
+    }
+
+    private fun updateChartPlayer() {
+        val rail = chartRail ?: return
+        if (isFullScreen) return
+        val host = subPagePlayerHost ?: return
+        val playing = currentSong != null || player?.isPlaying == true
+        if (playing == chartMini && host.visibility == (if (playing) View.VISIBLE else View.GONE)) return
+        chartMini = playing
+        host.visibility = if (playing) View.VISIBLE else View.GONE
+        if (!playing) {
+            // Keep the Surface attached while the chart owns the screen.
+            player?.translationX = -resources.displayMetrics.widthPixels * 2f
+            playerTouchOverlay?.visibility = View.GONE
+            playerFocusBorder?.visibility = View.GONE
+        } else {
+            player?.translationX = 0f
+            host.post { if (chartRail === rail && !isFullScreen) applyPlayerBounds(host) }
+        }
+    }
+
+    private fun openCharts() {
+        val shell = findViewById<LinearLayout>(R.id.main_layout)
+        val left = leftColumn ?: return
+        val right = rightColumn ?: return
+        val host = subPagePlayerHost ?: return
+        val list = songList ?: return
+        val oldLeft = left.layoutParams
+        val oldHost = host.layoutParams
+        val oldInsets = intArrayOf(shell.paddingLeft,shell.paddingTop,shell.paddingRight,shell.paddingBottom)
+        val oldListPad = list.paddingTop
+        val crumb = findViewById<View>(R.id.breadcrumb_container).parent as View
+        val oldHeader = crumb.visibility
+        val menu = findViewById<TextView>(R.id.deck_menu)
+        menu.text = "目录"
+        shell.setPadding(dp(32),dp(12),dp(32),dp(16))
+        left.layoutParams = LinearLayout.LayoutParams(dp(224),-1).apply { marginEnd=dp(36) }
+        host.layoutParams = LinearLayout.LayoutParams(-1,dp(126)).apply {topMargin=dp(8)}
+        crumb.visibility=View.GONE
+        list.setPadding(0,0,0,0)
+        list.setBackgroundColor(Color.TRANSPARENT)
+        val rail=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
+        chartRail=rail
+        left.addView(rail,0,LinearLayout.LayoutParams(-1,0,1f))
+        val header=LinearLayout(this).apply {gravity=Gravity.CENTER_VERTICAL}
+        val title=TextView(this).apply {
+            textSize=32f
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            setTextColor(Color.WHITE)
+            gravity=Gravity.CENTER_VERTICAL
+        }
+        chartHeading=title
+        header.addView(title,LinearLayout.LayoutParams(0,-1,1f))
+        fun action(name:String, run:()->Unit) {
+            header.addView(label(name,16,Color.rgb(202,216,218)).apply {
+                gravity=Gravity.CENTER
+                isFocusable=true
+                background=deckSelection()
+                setOnClickListener {run()}
+            },LinearLayout.LayoutParams(dp(106),dp(44)))
+        }
+        action("手机点歌"){showMobileRemoteDialog()}
+        action("返回   B"){navigateBack()}
+        right.addView(header,0,LinearLayout.LayoutParams(-1,dp(68)))
+        val columns=LinearLayout(this).apply {gravity=Gravity.CENTER_VERTICAL}
+        fun column(name:String, width:Int,weight:Float=0f) {
+            columns.addView(TextView(this).apply {
+                text=name
+                textSize=14f
+                gravity=if(weight>0f) Gravity.CENTER_VERTICAL else Gravity.CENTER
+                setTextColor(Color.rgb(147,166,174))
+            },LinearLayout.LayoutParams(dp(width),-1,weight))
+        }
+        column("排名",72)
+        column("歌曲",0,1.45f)
+        column("歌手",0,1f)
+        column("操作",146)
+        right.addView(columns,1,LinearLayout.LayoutParams(-1,dp(34)))
+        chartRestore={
+            player?.translationX=0f
+            left.removeView(rail)
+            right.removeView(header)
+            right.removeView(columns)
+            left.layoutParams=oldLeft
+            host.layoutParams=oldHost
+            host.visibility=View.VISIBLE
+            crumb.visibility=oldHeader
+            list.setPadding(oldListPad,oldListPad,oldListPad,oldListPad)
+            shell.setPadding(oldInsets[0],oldInsets[1],oldInsets[2],oldInsets[3])
+        }
+        updateChartPlayer()
     }
 
     private fun updateRankCategoryGrid() {
-        val grid = rankCategoryGrid ?: return
-        // 内容区让出顶栏高度后，榜单格子的行高会变紧；必须按真实行高缩放
-        // 图标/字号，否则"图标在上文字在下"的单元格会把文字整行裁掉。
-        if (grid.width <= 0 || grid.height <= 0) {
-            grid.post { if (rankCategoryGrid === grid) updateRankCategoryGrid() }
-            return
+        val rail=chartRail ?: return
+        rail.removeAllViews()
+        rail.addView(label("排行榜",23,Color.WHITE).apply {
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+        },LinearLayout.LayoutParams(-1,dp(68)))
+        val entries=currentCategories.take(9)
+        val buttons=mutableListOf<TextView>()
+        fun select(index:Int) {
+            currentCategoryIndex=index
+            chartHeading?.text=entries[index]
+            listTitle?.text=entries[index]
+            buttons.forEachIndexed { i,cell ->
+                cell.isSelected=i==index
+                cell.background=deckSelection(i==index)
+                cell.setTextColor(if(i==index) GOLD else Color.rgb(205,216,222))
+                cell.setTypeface(if(i==index) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT)
+                cell.setCompoundDrawables(if(i==index) ColorDrawable(GOLD).apply {
+                    setBounds(0,0,dp(3),dp(22))
+                } else ColorDrawable(Color.TRANSPARENT).apply {setBounds(0,0,dp(3),dp(22))},null,null,null)
+            }
         }
-        grid.removeAllViews()
-        val rowH = (grid.height - dp(18)) / 3
-        val iconSize = when {
-            rowH >= dp(64) -> dp(42)
-            rowH >= dp(52) -> dp(30)
-            rowH > 0 -> dp(24)
-            else -> dp(if (compactUi) 30 else 42)
-        }
-        val labelSp = if (iconSize >= dp(42)) 16f else 13f
-        currentCategories.take(9).forEachIndexed { index, title ->
-            val tile = TextView(this).apply {
-                text = title
-                textSize = labelSp
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                isClickable = true
-                isFocusable = true
-                setBackgroundResource(
-                    if (index == currentCategoryIndex) R.drawable.bg_btn_top_action
-                    else R.drawable.bg_deck_card
-                )
-                if (index == currentCategoryIndex) {
-                    text = "•  $title"
-                    setTextColor(GOLD)
-                }
-                val icon = AppCompatResources.getDrawable(context, rankIconRes(title))?.mutate()
-                icon?.setBounds(0, 0, minOf(iconSize,dp(30)), minOf(iconSize,dp(30)))
-                setCompoundDrawables(null, icon, null, null)
-                compoundDrawablePadding = dp(1)
+        entries.forEachIndexed { index,name ->
+            val cell=TextView(this).apply {
+                text=name
+                textSize=18f
+                gravity=Gravity.CENTER_VERTICAL
+                compoundDrawablePadding=dp(16)
+                isFocusable=true
+                id=View.generateViewId()
+                setAccessibleFocus("focus:chart:$index",name)
                 setOnClickListener {
-                    if (index == currentCategoryIndex) return@setOnClickListener
-                    currentCategoryIndex = index
-                    browseMode = "rank"
-                    browseParam = rankPlaylistIds.getOrNull(index).orEmpty()
-                    browsePage = 0
-                    listTitle?.text = title
-                    updateRankCategoryGrid()
-                    loadBrowsePage()
+                    if(index!=currentCategoryIndex){
+                        select(index)
+                        browseMode="rank"
+                        browseParam=rankPlaylistIds.getOrNull(index).orEmpty()
+                        browsePage=0
+                        loadBrowsePage()
+                    } else {
+                        songList?.getChildAt(0)?.requestFocus()
+                    }
+                }
+                setOnKeyListener { _,code,event ->
+                    if(code==KeyEvent.KEYCODE_DPAD_RIGHT && event.action==KeyEvent.ACTION_DOWN)
+                        songList?.getChildAt(0)?.requestFocus() == true
+                    else false
                 }
             }
-            installPressFeedback(tile)
-            val gridParams = GridLayout.LayoutParams().apply {
-                setMargins(dp(3), dp(3), dp(3), dp(3))
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                gridParams.rowSpec = GridLayout.spec(index / 3, 1f)
-                gridParams.columnSpec = GridLayout.spec(index % 3, 1f)
-                gridParams.width = 0
-                gridParams.height = 0
-            } else {
-                // Android 4.4 的 GridLayout 没有带 weight 的 spec(API 21 引入),
-                // 改为按容器尺寸三等分算出每格固定宽高(减掉 3 列各自的左右 margin)。
-                gridParams.rowSpec = GridLayout.spec(index / 3)
-                gridParams.columnSpec = GridLayout.spec(index % 3)
-                gridParams.width = if (grid.width > 0) (grid.width - dp(18)) / 3 else dp(96)
-                gridParams.height = if (grid.height > 0) (grid.height - dp(18)) / 3 else dp(96)
-            }
-            grid.addView(tile, gridParams)
+            buttons.add(cell)
+            rail.addView(cell,LinearLayout.LayoutParams(-1,0,1f))
         }
+        if(entries.isEmpty())return
+        val active=currentCategoryIndex.coerceIn(0,entries.lastIndex)
+        select(active)
+        rail.post { if(chartRail===rail && !isFullScreen) buttons[active].requestFocusFromTouch() }
     }
+
 
     private fun loadCategoryPlaylists() {
         searchScope = "playlist"
@@ -9595,7 +9682,7 @@ class MainActivity : AppCompatActivity() {
                     isFocusable = true
                     visibility = View.GONE
                     background = GradientDrawable().apply {
-                        cornerRadius = dp(12).toFloat()
+                        cornerRadius = 0f
                         setColor(Color.rgb(32, 106, 93))
                     }
                 }
@@ -10333,6 +10420,8 @@ class MainActivity : AppCompatActivity() {
         }
         if (visibleSongs.isEmpty()) {
             modernSongAdapter = null
+            list.dividerHeight = 0
+            list.itemsCanFocus = true
             list.adapter = object : android.widget.BaseAdapter() {
                 override fun getCount() = 1
                 override fun getItem(position:Int) = "empty"
@@ -10350,13 +10439,47 @@ class MainActivity : AppCompatActivity() {
                         "downloads" -> "暂无下载任务"
                         else -> "没有找到歌曲"
                     }
-                    panel.addView(label(msg,24,Color.WHITE))
-                    panel.addView(label("去快搜   X",17,GOLD).apply {
+                    val glyph = when(browseMode) {
+                        "favorites" -> R.drawable.deck_favorite
+                        "downloads" -> R.drawable.deck_download
+                        "sang" -> R.drawable.deck_ctrl_replay
+                        else -> R.drawable.deck_ctrl_orderlist
+                    }
+                    panel.addView(ImageView(this@MainActivity).apply {
+                        setImageDrawable(AppCompatResources.getDrawable(context,glyph))
+                        setPadding(dp(16),dp(16),dp(16),dp(16))
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.RECTANGLE
+                            setColor(Color.rgb(22,66,69))
+                        }
+                    },LinearLayout.LayoutParams(dp(72),dp(72)))
+                    panel.addView(label(msg,24,Color.WHITE).apply {
+                        gravity = Gravity.CENTER
+                        setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+                    },LinearLayout.LayoutParams(-1,-2).apply {topMargin=dp(12)})
+                    val hint = when(browseMode) {
+                        "favorites" -> "在歌曲上按 R3，选择收藏"
+                        "downloads" -> "开始下载后，可以在这里查看进度"
+                        "sang" -> "唱过的歌曲会显示在这里"
+                        "ordered" -> "搜索歌名或歌手，也可以用手机扫码点歌"
+                        else -> "试试歌名首字母或歌手名"
+                    }
+                    panel.addView(label(hint,16,Color.rgb(169,200,205)).apply {
                         gravity=Gravity.CENTER
-                        isFocusable=true
-                        setBackgroundResource(R.drawable.bg_deck_card)
-                        setOnClickListener {showQuickSearchPage()}
-                    },LinearLayout.LayoutParams(dp(165),dp(54)).apply {topMargin=dp(24)})
+                    },LinearLayout.LayoutParams(-1,-2))
+                    val actions = LinearLayout(this@MainActivity).apply {gravity=Gravity.CENTER}
+                    fun command(name:String, action:()->Unit) {
+                        actions.addView(label(name,17,Color.WHITE).apply {
+                            gravity=Gravity.CENTER
+                            isFocusable=true
+                            setBackgroundResource(R.drawable.bg_deck_card)
+                            setOnClickListener { action() }
+                        },LinearLayout.LayoutParams(dp(164),dp(54)).apply {setMargins(dp(6),0,dp(6),0)})
+                    }
+                    command("快搜   X") {showQuickSearchPage()}
+                    if (browseMode == "ordered") command("手机点歌") {showMobileRemoteDialog()}
+                    else command("排行榜") {loadHotSongs()}
+                    panel.addView(actions,LinearLayout.LayoutParams(-1,-2).apply {topMargin=dp(22)})
                     return panel
                 }
             }
@@ -10371,6 +10494,7 @@ class MainActivity : AppCompatActivity() {
         val existing = modernSongAdapter?.takeIf { it.matches(mode, pageOffset) && list.adapter === it }
         // 分页网格/排行列表: 行高自适应铺满屏幕(2列目录每页5行, 排行单列每页6行);
         // 可滚动的队列/下载/已唱列表保持自然行高(rowsPerPage=0)。
+        if(mode=="rank") { list.divider=ColorDrawable(Color.rgb(40,48,55)); list.dividerHeight=dp(1) }
         val rowsPerPage = when (mode) {
             "catalog" -> 5
             "rank" -> 6
@@ -10403,7 +10527,7 @@ class MainActivity : AppCompatActivity() {
         if (existing != null) listAdapter.notifyDataSetChanged()
         // 布局完成后按实际可视高度拉满各行, 消除投影/高分屏底部空白。
         if (rowsPerPage > 0) {
-            list.post { if (list.adapter === listAdapter) listAdapter.fitRowHeight(list.height) }
+            list.post { if (list.adapter === listAdapter) listAdapter.fitRowHeight(list.height - (rowsPerPage-1)*list.dividerHeight) }
         }
 
         val targetPosition = focusedMarker?.let(listAdapter::adapterPositionFor)
@@ -10896,7 +11020,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18),dp(20),dp(18),dp(20))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(19,87,81),Color.rgb(10,30,43))).apply { cornerRadius = dp(16).toFloat() }
+                intArrayOf(Color.rgb(19,87,81),Color.rgb(10,30,43))).apply { cornerRadius = 0f }
         }
         surface.addView(contextPane,LinearLayout.LayoutParams(dp(252),-1))
         fun caption(value:String, size:Int, color:Int) = TextView(this).apply {
@@ -10945,7 +11069,7 @@ class MainActivity : AppCompatActivity() {
         sheet.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         sheet.setOnKeyListener { _, code, event ->
             when(code) {
-                KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_ESCAPE -> {
+                KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_ESCAPE,KeyEvent.KEYCODE_BUTTON_SELECT,KeyEvent.KEYCODE_F2 -> {
                     if(event.action==KeyEvent.ACTION_UP) sheet.dismiss()
                     true
                 }
@@ -10962,7 +11086,13 @@ class MainActivity : AppCompatActivity() {
         surface.alpha=0f
         surface.translationY=dp(24).toFloat()
         surface.animate().alpha(1f).translationY(0f).setDuration(180).start()
-        first?.requestFocusFromTouch()
+        first?.let { initial ->
+            initial.isFocusableInTouchMode = true
+            initial.requestFocus()
+            surface.post {
+                if (sheet.isShowing && sheet.currentFocus == null) initial.requestFocus()
+            }
+        }
     }
 
     private var deckDirection = 0

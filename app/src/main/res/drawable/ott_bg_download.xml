@@ -1,7 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
-<selector
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true" android:drawable="@drawable/ott_bg_download_selected" />
-    <item android:state_pressed="true" android:drawable="@drawable/ott_bg_download_selected" />
-    <item android:drawable="@drawable/ott_bg_download_not_selected" />
-</selector>
+<selector xmlns:android="http://schemas.android.com/apk/res/android"><item android:state_pressed="true"><shape><solid android:color="#266050"/></shape></item><item android:state_focused="true"><shape><solid android:color="#1C4942"/></shape></item><item><shape><solid android:color="#00000000"/></shape></item></selector>
