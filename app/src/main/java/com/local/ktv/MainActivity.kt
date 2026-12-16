@@ -3688,10 +3688,7 @@ class MainActivity : AppCompatActivity() {
                 else if ("vocal" == a) {
                     val mode = params.get("mode")
                     main.post(Runnable {
-                        originalVocal = "original" == mode || "原唱" == mode
-                        applyPlaybackMode()
-                        saveState()
-                        status!!.setText(if (originalVocal) "远程切换原唱" else "远程切换伴唱")
+                        setOriginalVocalMode("original" == mode || "原唱" == mode)
                     })
                 } else if ("singmode" == a) {
                     val mode = params.get("mode")
@@ -4193,12 +4190,14 @@ class MainActivity : AppCompatActivity() {
             return remoteError(400, "BAD_VOLUME", "音量必须在 0 到 100 之间")
         }
         main.post {
-            if (vocal.isNotEmpty()) originalVocal = vocal == "original"
             music?.let { musicVolume = it }
             mic?.let { micVolume = it }
-            applyPlaybackMode()
-            playerController?.setVocalMode(originalVocal)
-            saveState()
+            if (vocal.isNotEmpty()) {
+                setOriginalVocalMode(vocal == "original")
+            } else {
+                applyPlaybackMode()
+                saveState()
+            }
             remoteStateVersion++
         }
         return remoteOk(JSONObject().put("message", "音频设置已更新"))

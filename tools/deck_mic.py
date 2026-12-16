@@ -1,4 +1,4 @@
-"""Deck local HTTPS and single-singer WebRTC receiver."""
+"""Deck local HTTPS and four-singer WebRTC receiver."""
 import asyncio, hashlib, json, os, re, ssl, subprocess, sys, threading
 from pathlib import Path
 
@@ -38,13 +38,11 @@ class Receiver:
     def __init__(self, address):
         self.address=address
         self.loop=asyncio.new_event_loop()
-        self.peer=None
-        self.owner=None
+        self.peers={}
         threading.Thread(target=self.loop.run_forever,daemon=True).start()
 
     async def drop(self, peer):
-        if peer and self.peer is peer:
-            self.peer=None
+        if self.peers.pop(peer,None) is not None:
             await peer.close()
 
     async def play(self, peer, track):
@@ -52,12 +50,12 @@ class Receiver:
         proc=None
         try:
             resample=av.AudioResampler(format='s16',layout='mono',rate=48000)
-            while self.peer is peer:
+            while peer in self.peers:
                 frame=await asyncio.wait_for(track.recv(),12)
                 if proc is None:
                     proc=await asyncio.create_subprocess_exec('pw-cat','--playback','--raw',
                         '--rate','48000','--channels','1','--format','s16','--latency','15ms',
-                        '-P','media.name="Maidong Phone Mic"','-',stdin=asyncio.subprocess.PIPE)
+                        '-P',f'media.name="Maidong Phone Mic {self.peers[peer][1]}"','-',stdin=asyncio.subprocess.PIPE)
                     proc.stdin.transport.set_write_buffer_limits(high=3840)
                 for pcm in resample.resample(frame):
                     proc.stdin.write(bytes(pcm.planes[0])[:pcm.samples*2])
@@ -75,9 +73,13 @@ class Receiver:
         owner=(addr,data['id'])
         if not re.fullmatch('[0-9a-f]{32}',owner[1]): return 400,{}
         if data.get('stop'):
-            if owner==self.owner: await self.drop(self.peer)
+            for peer, (key, _) in list(self.peers.items()):
+                if key==owner: await self.drop(peer)
             return 200,{}
-        if self.peer: return 409,{}
+        if len(self.peers)>=4 or any(key==owner for key,_ in self.peers.values()):
+            return 409,{}
+        used={slot for _,slot in self.peers.values()}
+        slot=next(n for n in range(1,5) if n not in used)
         # Only accept a single audio sender. ICE checks stay on the requesting device.
         lines=data['sdp'].splitlines()
         if len([x for x in lines if x.startswith('m=')])!=1 or 'a=sendonly' not in lines:
@@ -93,7 +95,7 @@ class Receiver:
                 line=' '.join(parts[:8])
             filtered.append(line)
         peer=RTCPeerConnection(RTCConfiguration(iceServers=[]))
-        self.owner,self.peer=owner,peer
+        self.peers[peer]=(owner,slot)
         @peer.on('track')
         def track_received(track):
             asyncio.create_task(self.play(peer,track))
@@ -105,7 +107,7 @@ class Receiver:
             await peer.setLocalDescription(await peer.createAnswer())
             answer=peer.localDescription.sdp
             answer='\r\n'.join(x for x in answer.splitlines() if not x.startswith('a=candidate:') or x.split()[4]==self.address)+'\r\n'
-            return 200,{'sdp':answer,'type':'answer'}
+            return 200,{'sdp':answer,'type':'answer','slot':slot}
         except BaseException:
             await self.drop(peer)
             raise
@@ -117,8 +119,11 @@ class Receiver:
             future.cancel()
             raise
 
+    async def drop_all(self):
+        await asyncio.gather(*(self.drop(peer) for peer in list(self.peers)))
+
     def close(self):
-        try: asyncio.run_coroutine_threadsafe(self.drop(self.peer),self.loop).result(2)
+        try: asyncio.run_coroutine_threadsafe(self.drop_all(),self.loop).result(2)
         finally: self.loop.call_soon_threadsafe(self.loop.stop)
 
 def start(network,handler):

@@ -30,24 +30,45 @@ for path in ['/mobile','/mic.js','/deck.crt','/ready.svg','/api/v1/state']:
 try: assert send('/mic',{'id':'invalid'},'https://example.org')[0]==403
 except ConnectionResetError: print('foreign origin rejected')
 async def run():
- pc=RTCPeerConnection(RTCConfiguration(iceServers=[]))
- pc.addTransceiver(AudioStreamTrack(),direction='sendonly')
- await pc.setLocalDescription(await pc.createOffer())
- id=secrets.token_hex(16)
- try:
-  data=dict(id=id,sdp=pc.localDescription.sdp)
-  code,b=await asyncio.to_thread(send,'/mic',data)
-  print('answer',code)
-  assert code==200
-  await pc.setRemoteDescription(RTCSessionDescription(**json.loads(b)))
-  await asyncio.sleep(2)
-  print('connection',pc.connectionState)
-  assert pc.connectionState=='connected'
-  assert (await asyncio.to_thread(send,'/mic',data))[0]==409
-  nodes=subprocess.check_output(['pw-dump'])
-  print('PipeWire node',b'Maidong Phone Mic' in nodes)
-  assert b'Maidong Phone Mic' in nodes
- finally:
-  await asyncio.to_thread(send,'/mic',dict(id=id,stop=True))
-  await pc.close()
+    peers={}
+    async def connect():
+        pc=RTCPeerConnection(RTCConfiguration(iceServers=[]))
+        pc.addTransceiver(AudioStreamTrack(),direction='sendonly')
+        await pc.setLocalDescription(await pc.createOffer())
+        key=secrets.token_hex(16)
+        data=dict(id=key,sdp=pc.localDescription.sdp)
+        code,b=await asyncio.to_thread(send,'/mic',data)
+        if code==409:
+            await pc.close()
+            return None
+        assert code==200
+        answer=json.loads(b)
+        slot=answer.pop('slot')
+        assert slot not in peers
+        peers[slot]=(key,pc)
+        await pc.setRemoteDescription(RTCSessionDescription(**answer))
+        return slot
+    async def disconnect(slot):
+        key,pc=peers.pop(slot)
+        await asyncio.to_thread(send,'/mic',dict(id=key,stop=True))
+        await pc.close()
+    async def verify():
+        await asyncio.sleep(1.6)
+        nodes=subprocess.check_output(['pw-dump'])
+        active={i for i in range(1,5) if f'Maidong Phone Mic {i}'.encode() in nodes}
+        print('PipeWire slots',sorted(active))
+        assert active==set(peers)
+        assert all(pc.connectionState=='connected' for key,pc in peers.values())
+    try:
+        await asyncio.gather(*(connect() for _ in range(4)))
+        assert len(peers)==4
+        await verify()
+        assert await connect() is None
+        await disconnect(2)
+        await verify()
+        assert await connect()==2
+        await verify()
+    finally:
+        for slot in list(peers): await disconnect(slot)
+    await verify()
 asyncio.run(run())

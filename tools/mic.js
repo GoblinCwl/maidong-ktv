@@ -19,7 +19,7 @@
   #voiceGuide code{display:block;word-break:break-all;color:#fff;font:13px monospace;margin:8px 0}
   </style>
   <div id="deckVoice">
-    <div class="rowV"><div><b>手机麦克风</b><small id="voiceStatus">未开启</small></div><button id="voiceStart" class="bright">开启麦克风</button></div>
+    <div class="rowV"><div><b>手机麦克风</b><small id="voiceStatus">最多 4 人同时合唱</small></div><button id="voiceStart" class="bright">开启麦克风</button></div>
     <div hidden id="voicePanel">
       <div class="rowV" style="margin-top:14px"><label for="voiceLevel">人声音量　<span id="voicePercent">25%</span></label><button id="voiceMute">静音</button></div>
       <input type="range" id="voiceLevel" min="0" max="100" value="25">
@@ -94,7 +94,7 @@
     const t=session.stream.getAudioTracks()[0];
     t.enabled=!t.enabled;
     mute.textContent=t.enabled?'静音':'取消静音';
-    status.textContent=t.enabled?'正在传输':'已静音';
+    status.textContent=t.enabled?session.label:'已静音';
   };
   start.onclick=async()=>{
     if(session) {stop();return;}
@@ -125,7 +125,7 @@
         if(session!==s)return;
         if(pc.connectionState==='connected'){
           clearTimeout(s.timer);
-          status.textContent='正在传输';
+          status.textContent=s.label;
           el('Panel').hidden=false;
           mute.textContent='静音';
         }else if(['disconnected','failed','closed'].includes(pc.connectionState))stop('连接已断开');
@@ -139,9 +139,11 @@
       s.sent=true;
       const r=await post({id:s.id,sdp:pc.localDescription.sdp});
       if(session!==s)return;
-      if(r.status===409){stop('已有手机在使用麦克风');return;}
+      if(r.status===409){stop('4 支麦克风均在使用，请稍后重试');return;}
       if(!r.ok){stop('连接失败，请重新扫码');return;}
-      await pc.setRemoteDescription(await r.json());
+      const answer=await r.json();
+      s.label='麦克风 '+answer.slot+' · 正在传输';
+      await pc.setRemoteDescription({type:answer.type,sdp:answer.sdp});
     }catch(e){if(session===s)stop(e.name==='NotAllowedError'?'请在浏览器允许麦克风权限':'无法连接，请检查设备和浏览器');}
   };
   window.addEventListener('pagehide',()=>stop());

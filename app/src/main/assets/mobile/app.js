@@ -198,6 +198,7 @@ async function playerAction(action) {
 async function updateAudio(values) {
   try {
     await api("/api/v1/player/audio", { method: "PATCH", body: JSON.stringify(values) });
+    if (values.vocalMode) toast(values.vocalMode === "original" ? "已切换为原唱" : "已切换为伴唱");
     await refresh();
   } catch (error) { toast(error.message); }
 }
