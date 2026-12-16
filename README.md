@@ -1,4 +1,4 @@
-# 麦动 Deck 1.6.1 · 本地测试版
+# 麦动 Deck 1.6.2 · 本地测试版
 
 原作者 [杨家三郎](https://gitee.com/yangyachao-X/maidong-ktv)。基于 [麦动 KTV 1.5.10](https://github.com/ktv668899/maidong-ktv/tree/v1.5.10) 修改。沿用原项目许可和免费非商用限制。以下为本分支说明，后附原项目资料。
 
@@ -10,9 +10,9 @@
 
 ### 允许手机点歌
 
-1. 先启动 Waydroid。在 SteamOS 桌面运行随附的 `麦动扫码.sh`，也可以在项目根目录运行 `python3 tools/deck_lan.py`。使用默认 Waydroid 子网 192.168.240.0/24。工具自动选择第一个可用的家庭有线或无线 IPv4 接口。
-2. 在麦动 Deck 选择扫码点歌。用连接同一家庭网络的手机扫码，访客 Wi-Fi 或客户端隔离可能阻止访问。每次重启工具后需重新扫码。切换网络后请重启工具。
-3. 关闭工具窗口即停止共享。仅在可信网络使用，点歌页面使用明文 HTTP，持链接的人可操作队列和播放。Deck 端口 18765 用于手机，虚拟网桥端口 18764 用于应用注册。无须 root，不修改防火墙。不要在路由器上做公网端口映射。
+1. SteamOS 首次部署时将 tools/systemd 中两个文件复制到 ~/.config/systemd/user/，将 tools/deck_lan.py 复制到 ~/.config/systemd/user/maidong-deck/，执行 `systemctl --user daemon-reload && systemctl --user enable --now maidong-deck.socket`。默认 Waydroid 子网为 192.168.240.0/24。
+2. 此后直接打开麦动 Deck，选择扫码点歌。手机连同一家庭网络，访客网络隔离可能阻止访问。切换网络或服务重启后重新扫码。
+3. 应用停止发送心跳约 45 秒后自动关闭手机端口。仅在可信网络使用，点歌页面使用明文 HTTP，持链接的人可操作队列和播放。Deck 端口 18765 用于手机，虚拟网桥端口 18764 用于应用注册。无须 root，不修改防火墙。不要在路由器上做公网端口映射。
 
 ---
 

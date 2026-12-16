@@ -405,7 +405,7 @@
                     android:layout_height="0dp"
                     android:layout_weight="0.50"
                     android:orientation="vertical"
-                    android:background="@drawable/bg_keyboard_area"
+                    android:background="#101920"
                     android:padding="8dp">
 
                     <!-- 搜索输入框 -->
@@ -429,7 +429,10 @@
                             android:textColor="#FFF"
                             android:textColorHint="#80FFFFFF"
                             android:textSize="15sp"
-                            android:hint="搜索  输入首字母搜索"
+                            android:hint="输入歌名或歌手首字母"
+                            android:focusable="false"
+                            android:clickable="false"
+                            android:cursorVisible="false"
                             android:imeOptions="actionSearch"
                             android:singleLine="true" />
 
@@ -441,6 +444,7 @@
 
                         <TextView
                             android:id="@+id/key_backspace"
+                            android:focusable="true" android:background="@drawable/bg_deck_card" android:contentDescription="退格"
                             android:layout_width="40dp"
                             android:layout_height="match_parent"
                             android:gravity="center"
@@ -450,6 +454,7 @@
 
                         <TextView
                             android:id="@+id/key_clear"
+                            android:focusable="true" android:background="@drawable/bg_deck_card" android:contentDescription="清空"
                             android:layout_width="32dp"
                             android:layout_height="match_parent"
                             android:gravity="center"
@@ -458,60 +463,12 @@
                             android:textSize="18sp" />
                     </LinearLayout>
 
-                    <!-- 原版 OttKeyboardView: 左侧输入模式，右侧 7x4 字母键盘 -->
                     <LinearLayout
+                        android:id="@+id/keyboard_grid"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <LinearLayout
-                            android:layout_width="80dp"
-                            android:layout_height="match_parent"
-                            android:orientation="vertical"
-                            android:gravity="top|center_horizontal">
-
-                        <TextView
-                            android:id="@+id/key_abc"
-                            android:layout_width="72dp"
-                            android:layout_height="30dp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_key_mode"
-                            android:text="ABC"
-                            android:textColor="#FF27CCA4"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/key_123"
-                            android:layout_width="72dp"
-                            android:layout_height="30dp"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_key_mode_dim"
-                            android:text="手写"
-                            android:textColor="#99FFFFFF"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/key_space"
-                            android:layout_width="72dp"
-                            android:layout_height="30dp"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_key_mode_dim"
-                            android:text="系统"
-                            android:textColor="#99FFFFFF"
-                            android:textSize="14sp" />
-                        </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/keyboard_grid"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
                         android:orientation="vertical" />
-                    </LinearLayout>
                 </LinearLayout>
 
                 <GridLayout

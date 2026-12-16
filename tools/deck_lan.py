@@ -2,8 +2,8 @@
 """One-session Waydroid karaoke bridge. No root or persistent rules."""
 import http.client as http
 import ipaddress as ip
-import json, os, re, secrets, subprocess, threading, time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import socket, sys, json, os, re, secrets, subprocess, threading, time
+from http.server import HTTPServer, BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit
 
@@ -19,7 +19,7 @@ def addresses():
 
 def android():
     for env in [dict(os.environ,XDG_DATA_HOME='/run/media/deck/SDCard/WaydroidPhoneData'),os.environ]:
-        out = subprocess.run(['waydroid','status'],capture_output=True,text=True,env=env).stdout
+        out = subprocess.run(['waydroid','status'],timeout=3,capture_output=True,text=True,env=env).stdout
         match = re.search(r'IP address:\s*(192\.168\.240\.\d+)\b',out)
         if match:
             return str(ip.ip_address(match[1]))
@@ -43,7 +43,13 @@ class Handler(BaseHTTPRequestHandler):
 
 class Registration(Handler):
     def do_GET(self):
-        global active
+        global active, guest, lan, mobile, host, token
+        try:
+            guest=android()
+            network=next(addresses(),None)
+        except (SystemExit, OSError, subprocess.SubprocessError):
+            return self.reply(503)
+        if not network: return self.reply(503)
         if self.client_address[0] not in (guest,'192.168.240.1') or self.headers.get('Host')!='192.168.240.1:18764' or not re.fullmatch('/87(?:6[5-9]|7[0-5])',self.path):
             return self.reply(403)
         port=int(self.path[1:])
@@ -53,6 +59,18 @@ class Registration(Handler):
             if c.getresponse().read(64)!=b'deck-v1': return self.reply(403)
         except (OSError,http.HTTPException): return self.reply(503)
         finally: c.close()
+        if network != lan:
+            if mobile:
+                mobile.shutdown()
+                mobile.server_close()
+                mobile=lan=None
+            try:
+                mobile=ThreadingHTTPServer((str(network.ip),18765),Mobile)
+            except OSError: return self.reply(503)
+            lan=network
+            host=f'{lan.ip}:18765'
+            token=secrets.token_urlsafe(18)
+            threading.Thread(target=mobile.serve_forever,daemon=True).start()
         active=(port,time.monotonic())
         self.reply(200,f'http://{host}/mobile?key={token}'.encode())
 
@@ -82,14 +100,21 @@ class Mobile(Handler):
     do_DELETE=do_PATCH=do_POST=do_GET
 
 if __name__=='__main__':
-    guest=android()
-    lan=next(addresses(),None)
-    if not lan: raise SystemExit('没有找到局域网地址')
-    host=f'{lan.ip}:18765'
-    token=secrets.token_urlsafe(18)
-    active=(0,0)
-    with ThreadingHTTPServer(('192.168.240.1',18764),Registration) as reg, ThreadingHTTPServer((str(lan.ip),18765),Mobile) as mobile:
-        threading.Thread(target=reg.serve_forever,daemon=True).start()
-        print('手机请连接同一局域网，在麦动 Deck 中选择扫码点歌。关闭此窗口停止共享。',host,flush=True)
-        try: mobile.serve_forever()
+    activated='--activated' in sys.argv
+    active=(0,time.monotonic())
+    lan=mobile=None
+    with HTTPServer(('192.168.240.1',18764),Registration,bind_and_activate=not activated) as reg:
+        if activated:
+            if os.getenv('LISTEN_PID')!=str(os.getpid()) or os.getenv('LISTEN_FDS')!='1':
+                raise SystemExit('Missing systemd socket')
+            reg.socket.close()
+            reg.socket=socket.socket(fileno=3)
+        reg.timeout=2
+        try:
+            while not activated or time.monotonic()-active[1]<45:
+                reg.handle_request()
         except KeyboardInterrupt: pass
+        finally:
+            if mobile:
+                mobile.shutdown()
+                mobile.server_close()

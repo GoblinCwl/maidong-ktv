@@ -47,7 +47,6 @@ import android.view.View.OnTouchListener
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowManager
-import android.view.inputmethod.InputMethodManager
 import android.widget.AdapterView
 import android.widget.AdapterView.OnItemClickListener
 import android.widget.AdapterView.OnItemLongClickListener
@@ -2055,9 +2054,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 顶栏/键盘相关 占位字段  */
-    private val key_abc: TextView? = null
-    private val key_123: TextView? = null
-    private val key_hand: TextView? = null
 
     /** 设置弹窗(对齐原app: 左侧菜单 + 右侧内容)  */
     private fun showSettingsDialog() {
@@ -3416,7 +3412,7 @@ class MainActivity : AppCompatActivity() {
                     .openConnection(java.net.Proxy.NO_PROXY) as java.net.HttpURLConnection
                 try {
                     conn.connectTimeout = 900
-                    conn.readTimeout = 1700
+                    conn.readTimeout = 4000
                     conn.instanceFollowRedirects = false
                     val line = conn.inputStream.bufferedReader().use { it.readLine() }.orEmpty()
                     val uri = android.net.Uri.parse(line)
@@ -3435,7 +3431,7 @@ class MainActivity : AppCompatActivity() {
                     if (open) {
                         if (remoteUrl().isBlank()) android.app.AlertDialog.Builder(this)
                             .setTitle("开启手机点歌")
-                            .setMessage("请在 Steam Deck 桌面运行「麦动扫码.sh」，保持窗口打开。手机连接同一局域网后再试。")
+                            .setMessage("暂时无法连接点歌服务。请确认 Steam Deck 和手机连接同一局域网，稍后重试。")
                             .setPositiveButton("重试") { _, _ -> showMobileRemoteDialog() }
                             .setNegativeButton("返回", null).show()
                         else presentMobileDialog()
@@ -7913,6 +7909,10 @@ class MainActivity : AppCompatActivity() {
         browseMode = "quick"
         browsePage = 0
         loadQuickSearchPage("")
+        val keys = findViewById<LinearLayout>(R.id.keyboard_grid)
+        keys.post {
+            if (browseMode == "quick") (keys.getChildAt(0) as? ViewGroup)?.getChildAt(0)?.requestFocusFromTouch()
+        }
     }
 
     /** 顶栏已点按钮  */
@@ -7989,7 +7989,7 @@ class MainActivity : AppCompatActivity() {
             root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160L).start()
             root.findViewById<View>(R.id.image_recommend_close).apply {
                 isFocusable = true
-                requestFocus()
+                if (grid.childCount == 0) requestFocus()
             }
         }
         dialog.restoreSourceFocusOnDismiss()
@@ -8046,17 +8046,18 @@ class MainActivity : AppCompatActivity() {
         songs: List<Song>,
         history: List<Song>,
     ) {
+        val focusIndex = if (grid.childCount == 0) 0 else grid.indexOfChild(grid.focusedChild)
         grid.removeAllViews()
         songs.take(10).forEachIndexed { index, song ->
             val item = FrameLayout(this).apply {
-                setBackgroundResource(R.drawable.ott_bg_item_not_selected)
+                setBackgroundResource(R.drawable.bg_deck_card)
                 isClickable = true
                 isFocusable = true
                 addView(LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(14), dp(5), dp(104), dp(5))
-                    addView(label(song.title, 16, Color.WHITE).apply {
+                    addView(label(song.title.orEmpty().removeSuffix("(HD)"), 17, Color.WHITE).apply {
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
                         setPadding(0, 0, 0, 0)
@@ -8068,14 +8069,7 @@ class MainActivity : AppCompatActivity() {
                     }, LinearLayout.LayoutParams(-1, dp(22)))
                 }, FrameLayout.LayoutParams(-1, -1))
                 val historyCount = history.count { stableId(it) == stableId(song) }
-                val recommendationLabel = when {
-                    historyCount > 0 -> "您共唱过${historyCount}次"
-                    index == 3 -> "飙升榜TOP1"
-                    index == 5 -> "新歌榜TOP5"
-                    index == 7 -> "抖音榜TOP1"
-                    index >= 8 -> "人气热歌"
-                    else -> "热门TOP${index + 1}"
-                }
+                val recommendationLabel = if (historyCount > 0) "唱过 ${historyCount} 次" else "＋ 点歌"
                 addView(label(
                     recommendationLabel,
                     12,
@@ -8094,10 +8088,11 @@ class MainActivity : AppCompatActivity() {
             grid.addView(item, GridLayout.LayoutParams().apply {
                 rowSpec = GridLayout.spec(index / 2)
                 columnSpec = GridLayout.spec(index % 2)
-                width = (((resources.displayMetrics.widthPixels * 0.87f).toInt() - dp(28)) / 2)
-                height = max(dp(48), (((resources.displayMetrics.heightPixels * 0.90f).toInt() - dp(163)) / 5) - dp(6))
+                width = (((resources.displayMetrics.widthPixels * 0.87f).toInt() - dp(40)) / 2) - dp(4)
+                height = max(dp(48), (((resources.displayMetrics.heightPixels * 0.90f).toInt() - dp(136)) / 5) - dp(6))
                 setMargins(dp(2), dp(3), dp(2), dp(3))
             })
+            if (index == focusIndex) item.requestFocus()
         }
     }
 
@@ -8299,117 +8294,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 构建虚拟键盘 (拼音首字母 + 数字 + 功能键)
+     * 构建虚拟键盘 (拼音首字母)
      * 4 行字母 + 1 行数字 = 完整 26 字母键盘
      */
     private fun buildKeyboard() {
-        val grid = findViewById<LinearLayout?>(R.id.keyboard_grid)
-        if (grid == null) return
-        renderKeyboard("abc")
-        // 绑定输入模式切换
-        val keyAbc = findViewById<TextView?>(R.id.key_abc)
-        val key123 = findViewById<TextView?>(R.id.key_123)
-        val keySpace = findViewById<TextView?>(R.id.key_space)
-        val keyBackspace = findViewById<TextView?>(R.id.key_backspace)
-        val keyClear = findViewById<TextView?>(R.id.key_clear)
-        if (keyAbc != null) keyAbc.setOnClickListener(View.OnClickListener { v: View? ->
-            hideSystemKeyboard()
-            keyAbc.setBackgroundResource(R.drawable.bg_key_mode)
-            keyAbc.setTextColor(Color.rgb(0x27, 0xCC, 0xA4))
-            if (key123 != null) {
-                key123.setBackgroundResource(R.drawable.bg_key_mode_dim)
-                key123.setTextColor(Color.argb(153, 255, 255, 255))
-            }
-            renderKeyboard("abc")
-        })
-        if (key123 != null) key123.setOnClickListener(View.OnClickListener { v: View? ->
-            showSystemKeyboard()
-        })
-        if (keySpace != null) keySpace.setOnClickListener(View.OnClickListener { v: View? ->
-            showSystemKeyboard()
-        })
-        if (keyBackspace != null) keyBackspace.setOnClickListener(View.OnClickListener { v: View? ->
-            if (searchInput == null) return@OnClickListener
-            val s = searchInput!!.getText().toString()
-            if (!s.isEmpty()) {
-                searchInput!!.setText(s.substring(0, s.length - 1))
-                searchInput!!.setSelection(searchInput!!.getText().length)
-                scheduleKeyboardSearch()
-            }
-        })
-        if (keyClear != null) keyClear.setOnClickListener(View.OnClickListener { v: View? ->
-            if (searchInput != null) {
-                searchInput!!.setText("")
-                scheduleKeyboardSearch()
-            }
-        })
-    }
-
-    /**
-     * 切换键盘模式(ABC/123)并重建键盘
-     * @param mode "abc" 或 "123"
-     */
-    private var keyboardMode: String? = "abc"
-    private fun renderKeyboard(mode: String?) {
-        keyboardMode = mode
-        val grid = findViewById<LinearLayout?>(R.id.keyboard_grid)
-        if (grid == null) return
+        val grid = findViewById<LinearLayout>(R.id.keyboard_grid)
         grid.removeAllViews()
-        val rows: Array<Array<String?>?>?
-        if ("123" == mode) {
-            rows = arrayOf<Array<String?>?>(
-                arrayOf<String?>("1", "2", "3", "4", "5", "6", "7"),
-                arrayOf<String?>("8", "9", "0", "", "", "", ""),
-                arrayOf<String?>("", "", "", "", "", "", ""),
-                arrayOf<String?>("ABC", "", "", "", "", "", ""),
-            )
-        } else {
-            rows = arrayOf<Array<String?>?>(
-                arrayOf<String?>("A", "B", "C", "D", "E", "F", "G"),
-                arrayOf<String?>("H", "I", "J", "K", "L", "M", "N"),
-                arrayOf<String?>("O", "P", "Q", "R", "S", "T", "U"),
-                arrayOf<String?>("V", "W", "X", "Y", "Z", "123", ""),
-            )
-        }
-        for (row in rows) {
-            val rowLayout = LinearLayout(this)
-            rowLayout.setOrientation(LinearLayout.HORIZONTAL)
-            rowLayout.setGravity(Gravity.CENTER)
-            rowLayout.setWeightSum(row!!.size.toFloat())
-            val rowLp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-            )
-            rowLp.bottomMargin = dp(2)
-            grid.addView(rowLayout, rowLp)
-            for (key in row) {
-                val btn = TextView(this)
-                btn.setText(key)
-                btn.setTextSize(15f)
-                btn.setTextColor(Color.rgb(241, 241, 241))
-                btn.setGravity(Gravity.CENTER)
-                btn.setBackgroundColor(Color.TRANSPARENT)
-                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-                lp.leftMargin = 2
-                lp.rightMargin = 2
-                btn.setLayoutParams(lp)
-                btn.visibility = if (key.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
-                btn.setOnClickListener {
-                    when (key) {
-                        "123" -> renderKeyboard("123")
-                        "ABC" -> renderKeyboard("abc")
-                        else -> appendToSearch(key)
-                    }
-                }
-                btn.setOnTouchListener { _, event ->
-                    when (event.action) {
-                        MotionEvent.ACTION_DOWN -> btn.setBackgroundResource(R.drawable.bg_key_char_pressed)
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> btn.setBackgroundColor(Color.TRANSPARENT)
-                    }
-                    false
-                }
-                rowLayout.addView(btn)
+        for (letters in "ABCDEFGHIJKLMNOPQRSTUVWXYZ".chunked(7)) {
+            val row = LinearLayout(this).apply {
+                gravity = Gravity.CENTER
+                weightSum = 7f
             }
+            for (letter in letters) {
+                val key = TextView(this).apply {
+                    text = letter.toString()
+                    textSize = 20f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.WHITE)
+                    setBackgroundResource(R.drawable.bg_deck_card)
+                    isFocusable = true
+                    setOnClickListener { appendToSearch(letter.toString()) }
+                }
+                row.addView(key, LinearLayout.LayoutParams(0, -1, 1f).apply {
+                    setMargins(dp(2), dp(2), dp(2), dp(2))
+                })
+            }
+            grid.addView(row, LinearLayout.LayoutParams(-1, 0, 1f))
         }
+        findViewById<View>(R.id.key_backspace).setOnClickListener {
+            searchInput?.let { it.setText(it.text.toString().dropLast(1)) }
+        }
+        findViewById<View>(R.id.key_clear).setOnClickListener { searchInput?.setText("") }
     }
 
     /**
@@ -8442,19 +8357,6 @@ class MainActivity : AppCompatActivity() {
         setSearchText("")
     }
 
-    private fun showSystemKeyboard() {
-        val input = searchInput ?: return
-        input.inputType = InputType.TYPE_CLASS_TEXT
-        input.requestFocus()
-        (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
-            ?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
-    }
-
-    private fun hideSystemKeyboard() {
-        val input = searchInput ?: return
-        (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
-            ?.hideSoftInputFromWindow(input.windowToken, 0)
-    }
 
     /**
      * 加载热门歌曲列表
@@ -8542,7 +8444,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openCharts() {
+    private fun openCharts(section: String? = null) {
         val shell = findViewById<LinearLayout>(R.id.main_layout)
         val left = leftColumn ?: return
         val right = rightColumn ?: return
@@ -8598,7 +8500,35 @@ class MainActivity : AppCompatActivity() {
         column("歌曲",0,1.45f)
         column("歌手",0,1f)
         column("操作",146)
-        right.addView(columns,1,LinearLayout.LayoutParams(-1,dp(34)))
+        if (section == null) {
+            right.addView(columns,1,LinearLayout.LayoutParams(-1,dp(34)))
+        } else {
+            title.text = if (section == "戏曲") "选择剧种" else section
+            rail.addView(label("专题",23,Color.WHITE).apply {
+                setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            }, LinearLayout.LayoutParams(-1,dp(68)))
+            listOf("戏曲", "广场舞").forEach { name ->
+                val selected = name == section
+                val entry = TextView(this).apply {
+                    text = name
+                    textSize = 18f
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(18), 0, 0, 0)
+                    setTextColor(if (selected) GOLD else Color.WHITE)
+                    background = deckSelection(selected)
+                    isFocusable = true
+                    setOnClickListener {
+                        if (selected) list.requestFocus()
+                        else if (name == "戏曲") {
+                            browsePage = 0
+                            loadTagGroupPage(name)
+                        } else loadKeywordSongs(name)
+                    }
+                }
+                rail.addView(entry, LinearLayout.LayoutParams(-1,dp(56)))
+                if (selected) entry.post { if (chartRail === rail) entry.requestFocusFromTouch() }
+            }
+        }
         chartRestore={
             player?.translationX=0f
             left.removeView(rail)
@@ -8706,59 +8636,14 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * 幻灯片(分类入口图)点击: 按当前轮播页跳转, 与金调 KTV 行为一致。
-     * 0=新歌榜(榜单页选中新歌榜) 1=戏曲(剧种歌单网格) 2=广场舞(聚合歌单卡片)。
+     * 0=新歌榜(榜单页选中新歌榜) 1=戏曲(剧种歌单网格) 2=广场舞(歌曲列表)。
      */
     private fun openHomeBannerTarget(index: Int) {
         when (index % homeBanners.size) {
             0 -> loadHotSongs("新歌榜")
-            1 -> loadTagGroupPage("戏曲")
-            else -> showKeywordPlaylistPage("广场舞")
+            1 -> { browsePage = 0; loadTagGroupPage("戏曲") }
+            else -> loadKeywordSongs("广场舞")
         }
-    }
-
-    /**
-     * 关键词虚拟歌单页(金调"广场舞"同款): 网格展示 1 个聚合歌单卡片,
-     * 点击卡片进入该关键词的歌曲聚合列表。
-     */
-    private fun showKeywordPlaylistPage(keyword: String) {
-        if (!library.muse.isAvailable()) {
-            catalogRefreshPending = true
-            busy(true, "曲库加载中...")
-            return
-        }
-        searchScope = "none"
-        activeSearchQuery = ""
-        setSearchText("")
-        currentTabIndex = 2
-        showSubPageShell("主页 / $keyword")
-        setupTabs()
-        currentCategories.clear()
-        currentCategoryIndex = -1
-        updateCategories()
-        keyboardArea?.visibility = View.GONE
-        rankCategoryGrid?.visibility = View.GONE
-        subCategoryScroll?.visibility = View.GONE
-        browseMode = "keyword_playlist"
-        browseParam = keyword
-        browsePage = 0
-        browseTotalPages = 1
-        browseTotalCount = 1
-        val virtualCard = arrayOf<String?>("keyword:$keyword", keyword, null, null)
-        visiblePlaylists.clear()
-        visiblePlaylists.add(virtualCard)
-        songList?.apply {
-            dividerHeight = 0
-            // 虚拟歌单卡片封面: 用对应幻灯片主题图(0=新歌榜 1=戏曲 2=广场舞), 与金调视觉一致。
-            val cover = when (keyword) {
-                "新歌榜" -> R.drawable.home_banner_0
-                "戏曲" -> R.drawable.home_banner_1
-                else -> R.drawable.home_banner_2
-            }
-            adapter = PlaylistGridAdapter(this@MainActivity, listOf(virtualCard), cover) { _ ->
-                loadKeywordSongs(keyword)
-            }
-        }
-        updatePageInfo()
     }
 
     /**
@@ -8787,6 +8672,7 @@ class MainActivity : AppCompatActivity() {
         keyboardArea?.visibility = View.GONE
         rankCategoryGrid?.visibility = View.GONE
         subCategoryScroll?.visibility = View.GONE
+        openCharts(groupName)
         browseMode = "tag_group"
         browseParam = groupName
         val requestVersion = ++browseRequestVersion
@@ -8832,6 +8718,7 @@ class MainActivity : AppCompatActivity() {
         browsePage = 0
         searchLanguage = "全部"
         listTitle?.text = keyword
+        openCharts(keyword)
         loadBrowsePage()
     }
 
@@ -10406,7 +10293,6 @@ class MainActivity : AppCompatActivity() {
             browseMode == "singer_list" -> loadSingerList(browseParam)
             browseMode == "category_list" -> loadCategoryPlaylistPage(activeSearchQuery)
             browseMode == "tag_group" -> loadTagGroupPage(browseParam.orEmpty())
-            browseMode == "keyword_playlist" -> showKeywordPlaylistPage(browseParam.orEmpty())
             browseMode == "quick" -> loadQuickSearchPage(activeSearchQuery)
             currentTabIndex == 3 -> loadWordCounts()
             currentTabIndex == 7 -> loadFavorites()
@@ -10703,7 +10589,6 @@ class MainActivity : AppCompatActivity() {
             "local" -> loadLocalCatalogPage()
             "category_list" -> loadCategoryPlaylistPage(activeSearchQuery)
             "tag_group" -> loadTagGroupPage(browseParam.orEmpty())
-            "keyword_playlist" -> showKeywordPlaylistPage(browseParam.orEmpty())
             "quick" -> loadQuickSearchPage(activeSearchQuery)
             else -> loadBrowsePage()
         }
@@ -11147,7 +11032,7 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!isFullScreen && homePosterView != null) {
             val code = event.keyCode
-            if (chartRail != null && songList?.hasFocus() == true && code == KeyEvent.KEYCODE_DPAD_LEFT) {
+            if (browseMode == "rank" && chartRail != null && songList?.hasFocus() == true && code == KeyEvent.KEYCODE_DPAD_LEFT) {
                 if (event.action == KeyEvent.ACTION_DOWN) chartRail?.getChildAt(currentCategoryIndex+1)?.requestFocus()
                 return true
             }

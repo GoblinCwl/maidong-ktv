@@ -1,0 +1,5 @@
+[Unit]
+Description=Maidong Deck mobile song requests
+[Service]
+ExecStart=/usr/bin/python3 -B %h/.config/systemd/user/maidong-deck/deck_lan.py --activated
+NoNewPrivileges=yes
