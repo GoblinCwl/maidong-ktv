@@ -1,6 +1,12 @@
-# 麦动 Deck 1.6.5 · 本地测试版
+# 麦动 Deck 1.6.5 · Steam Deck 测试版
 
 原作者 [杨家三郎](https://gitee.com/yangyachao-X/maidong-ktv)。基于 [麦动 KTV 1.5.10](https://github.com/ktv668899/maidong-ktv/tree/v1.5.10) 修改。沿用原项目许可和免费非商用限制。以下为本分支说明，后附原项目资料。
+
+[Steam 图包与制作源文件](artwork/steam/README.md) · [项目许可](LICENSE)
+
+![麦动 Deck 竖版、横版、图标、标志和背景](artwork/steam/preview.png)
+
+## Steam Deck 版
 
 - 包名 `com.local.ktv.deck`，独立目录 `MaidongDeck`。可与原版共存，首次运行按照提示授权、同步。原版的收藏及下载不自动迁移。后续升级请使用同一签名的 Deck 版 APK。
 - 横屏按 1280×720 逻辑尺寸缩放，兼顾 1280×800、1920×1080、2560×1440、3840×2160。实际清晰度取决于 Waydroid 输出和投屏设备。
