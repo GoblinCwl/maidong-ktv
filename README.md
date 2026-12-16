@@ -17,6 +17,8 @@
 
 ### 手机麦克风（实验功能）
 
+微信扫码后可以直接点歌。开麦时按右上角菜单在系统浏览器打开，或复制接续链接到浏览器。链接绑定本次会话和手机局域网地址，5 分钟内仅可兑换一次。过期可在微信引导中刷新。
+
 在 SteamOS 用户服务的 maidong-deck 目录内同时部署 deck_lan.py、deck_mic.py 和 mic.js。用与系统 Python 版本相同的 pip 运行 `python -m pip install --only-binary=:all: --target miclibs aiortc==1.17.2`。依赖 openssl、pw-cat，首次激活时自动生成 private 目录。禁止发布或同步其中的私钥。系统 Python 升级后若模块无法加载，请按新版本重新安装依赖。
 
 普通点歌继续走 18765，点「开启麦克风」会检测 18766 的 HTTPS。仅在可信家庭网络使用。安装前通过独立可信渠道核对下载文件的 SHA-256 与 Deck 上 `openssl x509 -in private/root.pem -noout -fingerprint -sha256` 的输出。不要仅凭同一网页显示的指纹信任证书。根证书会改变手机的系统信任，部分平台对根证书的名称限制处理不同。无需使用时请删除。如私钥泄漏，所有安装过的手机均应立即移除证书。不要开放公网访问。

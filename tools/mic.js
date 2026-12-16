@@ -65,7 +65,75 @@
   }
   el('Cancel').onclick=()=>guide.close();
   el('Retry').onclick=probe;
-  if (!secure) { start.onclick=probe; return; }
+  if (/MicroMessenger/i.test(navigator.userAgent)) {
+    const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const browser=ios?'Safari':'系统浏览器';
+    const tip=document.createElement('div');
+    tip.innerHTML=`
+      <style>
+      #wxTransfer{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#153632;color:#d9fff1;padding:12px;font-size:14px}
+      #wxTransfer button{background:transparent;color:#70f1cb;font-size:15px;border:0;white-space:nowrap;padding:6px}
+      #wxLink{width:100%;box-sizing:border-box;padding:10px;background:#0a161d;border:0;color:#c6d9df;font:13px monospace;margin:10px 0;user-select:text;-webkit-user-select:text}
+      </style>
+      <div id="wxTransfer"><span>微信可点歌，开麦请用${browser}</span><button>打开指引 ↗</button></div>`;
+    document.querySelector('.topbar').after(tip);
+    guide.innerHTML=`
+      <div style="text-align:right;color:#70f1cb">右上角 ···　↗</div>
+      <h2>在${browser}中开麦</h2>
+      <p>点微信右上角「···」，选择「在${browser}中打开」或「在浏览器打开」。</p>
+      <p>没有这个选项？复制下方链接，粘贴到${browser}地址栏。</p>
+      <small>仅限本机，5 分钟内有效一次，请勿转发。</small>
+      <input id="wxLink" readonly aria-label="浏览器接续链接">
+      <button class="bright" id="wxCopy">复制链接</button>
+      <button id="wxNew">刷新链接</button>
+      <p id="wxHint" role="status"></p>
+      <small>也可直接用手机自带相机扫电视二维码。</small>
+      <button id="wxStay" style="width:100%;margin-top:14px">留在微信点歌</button>`;
+    const field=guide.querySelector('#wxLink'),hint=guide.querySelector('#wxHint');
+    const copy=guide.querySelector('#wxCopy');
+    let pending=false;
+    async function refreshLink(){
+      if(pending)return;
+      pending=true;
+      copy.disabled=true;
+      field.value='';
+      hint.textContent='正在获取链接…';
+      try{
+        const response=await fetch('/browser-link',{cache:'no-store'});
+        const path=await response.text();
+        if(!response.ok || !/^\/join\/[a-zA-Z0-9_-]{24}$/.test(path))throw Error();
+        field.value=location.origin+path;
+        hint.textContent='';
+        copy.disabled=false;
+        try{history.replaceState(null,'',path);}catch{}
+      }catch{hint.textContent='请确认手机与 Deck 在同一局域网，再重新扫码。';}
+      finally{pending=false;}
+    }
+    copy.onclick=async()=>{
+      field.focus();
+      field.select();
+      field.setSelectionRange(0,field.value.length);
+      try{
+        if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(field.value);
+        else if(!document.execCommand('copy'))throw Error();
+        hint.textContent='已复制，请打开'+browser+'粘贴访问。';
+      }catch{hint.textContent='请长按上方链接，选择「复制」。';}
+    };
+    guide.querySelector('#wxNew').onclick=refreshLink;
+    guide.querySelector('#wxStay').onclick=()=>guide.close();
+    status.textContent='请在'+browser+'中开启';
+    start.onclick=tip.querySelector('button').onclick=()=>{
+      if(!guide.open)guide.showModal();
+      refreshLink();
+    };
+    return;
+  }
+  if (!secure) {
+    start.onclick=probe;
+    if(location.hash==='#voice')probe();
+    return;
+  }
+
   if (location.hash==='#voice') {
     status.textContent='安全连接已就绪，请点开启';
     root.scrollIntoView({block:'center'});

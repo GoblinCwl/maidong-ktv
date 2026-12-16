@@ -90,7 +90,30 @@ class Registration(Handler):
         active=(port,time.monotonic())
         self.reply(200,f'http://{host}/mobile?key={token}'.encode())
 
+handoffs = {}
+handoff_lock = threading.Lock()
+
+def browser_link(client):
+    now=time.monotonic()
+    with handoff_lock:
+        for path, (_, _, expiry) in list(handoffs.items()):
+            if expiry<=now: del handoffs[path]
+        if len(handoffs)>=128: del handoffs[next(iter(handoffs))]
+        path='/join/'+secrets.token_urlsafe(18)
+        handoffs[path]=(client,token,now+300)
+        return path
+
+def redeem(path,client):
+    with handoff_lock:
+        entry=handoffs.get(path)
+        if not entry or entry[:2]!=(client,token) or entry[2]<=time.monotonic(): return False
+        del handoffs[path]
+        return True
+
 class Mobile(Handler):
+    def login(self,path):
+        return self.reply(303,headers=[('Set-Cookie','deck='+token+'; Path=/; HttpOnly; SameSite=Lax'),('Location',path)])
+
     def do_GET(self):
         port,seen=active
         tls=hasattr(self.server,'receiver')
@@ -101,12 +124,22 @@ class Mobile(Handler):
         if not port or time.monotonic()-seen>45: return self.reply(503)
         u=urlsplit(self.path)
         if u.netloc or u.scheme or not self.path.startswith('/') or self.path.startswith('//'): return self.reply(400)
+        client=self.client_address[0]
+        wechat='micromessenger' in self.headers.get('User-Agent','').lower()
         if self.command=='GET' and self.path=='/mobile?key='+token:
-            return self.reply(303,headers=[('Set-Cookie','deck='+token+'; Path=/; HttpOnly; SameSite=Lax'),('Location','/mobile')])
+            return self.login(browser_link(client) if wechat else '/mobile')
+        if self.command=='GET' and self.path.startswith('/join/') and not wechat:
+            if redeem(self.path,client): return self.login('/mobile#voice')
+            return self.reply(410,'链接已使用或过期。请回微信点「刷新链接」，或用手机相机重新扫码。'.encode(),'text/plain; charset=utf-8')
         if tls and self.command=='GET' and self.path=='/ready.svg':
             return self.reply(200,b'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>','image/svg+xml')
         cookie=SimpleCookie(self.headers.get('Cookie',''))
         if 'deck' not in cookie or cookie['deck'].value!=token: return self.reply(403)
+        if self.command=='GET' and wechat:
+            if self.path.startswith('/join/'):
+                self.path='/mobile'
+                u=urlsplit(self.path)
+            if self.path=='/browser-link': return self.reply(200,browser_link(client).encode())
         if self.command=='GET' and secure and self.path=='/mic.js':
             from pathlib import Path
             return self.reply(200,Path(__file__).with_name('mic.js').read_bytes(),'application/javascript; charset=utf-8')

@@ -47,6 +47,34 @@ class TestBridge(unittest.TestCase):
             self.assertEqual(register(),(200,url))
             mobile.assert_called_once_with(('127.0.0.1',18765),bridge.Mobile)
 
+    def test_wechat_transfer(self):
+        bridge.guest='127.0.0.1'
+        bridge.lan=bridge.ip.ip_interface('127.0.0.1/32')
+        bridge.token='sample'
+        with serve(Backend) as backend, serve(bridge.Mobile) as port:
+            bridge.host=f'127.0.0.1:{port}'
+            bridge.active=(backend,bridge.time.monotonic())
+            def get(path, wechat=False, cookie=''):
+                c=HTTPConnection(bridge.host,timeout=3)
+                try:
+                    c.request('GET',path,headers={'User-Agent':'MicroMessenger' if wechat else 'Safari','Cookie':cookie})
+                    return c.getresponse()
+                finally: c.close()
+            login=get('/mobile?key=sample',True)
+            link=login.getheader('Location')
+            self.assertRegex(link,r'^/join/[a-zA-Z0-9_-]{24}$')
+            self.assertEqual(get(link,True,'deck=sample').read(),b'/mobile')
+            self.assertFalse(bridge.redeem(link,'127.0.0.2'))
+            external=get(link)
+            self.assertEqual(external.status,303)
+            self.assertEqual(external.getheader('Location'),'/mobile#voice')
+            self.assertEqual(get('/mobile',False,external.getheader('Set-Cookie').split(';')[0]).status,200)
+            self.assertEqual(get(link).status,410)
+            self.assertEqual(get('/browser-link',True).status,403)
+            fresh=get('/browser-link',True,'deck=sample').read().decode()
+            with patch.object(bridge.time,'monotonic',return_value=bridge.time.monotonic()+301):
+                self.assertFalse(bridge.redeem(fresh,'127.0.0.1'))
+
     def test_mobile(self):
         bridge.guest='127.0.0.1'
         bridge.lan=bridge.ip.ip_interface('127.0.0.1/32')
