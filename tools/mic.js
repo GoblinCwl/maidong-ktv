@@ -27,21 +27,28 @@
     </div>
   </div>
   <dialog id="voiceGuide">
-    <h2>首次使用手机麦克风</h2>
+    <h2>手机麦克风连接</h2>
     <p>浏览器需要受信任的 HTTPS 连接。普通点歌无需证书。</p>
     <p>仅在自己的设备和可信网络使用。根证书会改变系统信任，请与 Deck 上独立保存的 SHA-256 指纹核对，无法确认就不要安装。</p>
     <code id="voicePrint"></code>
     <a href="/deck.crt" download="MaidongDeck.crt">下载证书</a>
     <details><summary>安卓安装与移除</summary>下载后在设置搜索「安装证书」，选 CA 证书，选择 MaidongDeck.crt 并确认。移除时进入「受信任的凭据 → 用户」，删除 Maidong Deck Local Microphone。</details>
     <details><summary>iPhone 安装与移除</summary>用 Safari 下载，在设置 → 已下载描述文件中安装。再到通用 → 关于本机 → 证书信任设置，启用该根证书的完全信任。移除时到通用 → VPN 与设备管理删除此描述文件。</details>
-    <p>完成后回到浏览器重新检测。请用系统浏览器，避免微信内置浏览器。</p>
+    <p>如果已经安装并信任，请直接打开安全点歌页。遇到证书警告请返回，不要忽略警告。</p>
     <small id="voiceResult"></small>
-    <button class="bright" id="voiceRetry">已安装，重新检测</button> <button id="voiceCancel">仅点歌</button>
+    <button class="bright" id="voiceRetry">打开安全点歌页</button> <button id="voiceCancel">仅点歌</button>
   </dialog>`;
   document.querySelector('.audio-panel').before(root);
   const el = id => root.querySelector('#voice' + id);
   const guide = el('Guide'), start = el('Start'), status = el('Status');
   const level = el('Level'), mute = el('Mute');
+  const iphone=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if(iphone) {
+    const instructions=guide.querySelectorAll('details')[1];
+    instructions.open=true;
+    guide.querySelector('a').before(instructions);
+    guide.querySelector('a').removeAttribute('download');
+  }
   function probe() {
     start.disabled = true;
     status.textContent = '检测安全连接…';
@@ -51,7 +58,8 @@
       clearTimeout(timer);
       start.disabled = false;
       if (ok) { location.assign(endpoint + '/mobile#voice'); return; }
-      status.textContent = '需要安全连接';
+      status.textContent = '安全连接未确认';
+      if(iphone) el('Result').textContent='安装描述文件后，还需在「证书信任设置」里单独开启完全信任。';
       if (!guide.open) guide.showModal();
       else el('Result').textContent = '仍无法建立安全连接，请核对证书、网络和浏览器。';
       fetch('/fingerprint').then(r=>r.ok?r.text():Promise.reject()).then(hash=>{
@@ -64,7 +72,19 @@
     img.src=endpoint+'/ready.svg';
   }
   el('Cancel').onclick=()=>guide.close();
-  el('Retry').onclick=probe;
+  el('Retry').onclick=async()=>{
+    try {
+      const response=await fetch('/fingerprint',{cache:'no-store'});
+      if(response.status===403 || response.status===503) {
+        el('Result').textContent='点歌连接已过期，请用手机相机重新扫码，无需重装证书。';
+        return;
+      }
+    } catch {
+      el('Result').textContent='无法连接 Deck，请检查 Wi-Fi 和本地网络权限。';
+      return;
+    }
+    location.assign(endpoint+'/mobile#voice');
+  };
   if (/MicroMessenger/i.test(navigator.userAgent)) {
     const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
     const browser=ios?'Safari':'系统浏览器';
