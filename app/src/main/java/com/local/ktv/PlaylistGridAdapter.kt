@@ -37,8 +37,8 @@ class PlaylistGridAdapter(
             val playlist = playlists.getOrNull(position * COLUMN_COUNT + column)
             row.addView(
                 playlist?.let(::createTile) ?: View(context),
-                LinearLayout.LayoutParams(0, dp(116), 1f).apply {
-                    setMargins(dp(3), dp(3), dp(3), dp(3))
+                LinearLayout.LayoutParams(0, dp(132), 1f).apply {
+                    setMargins(dp(6), dp(6), dp(6), dp(6))
                 },
             )
         }
@@ -46,7 +46,7 @@ class PlaylistGridAdapter(
     }
 
     private fun createTile(playlist: Array<String?>): View = FrameLayout(context).apply {
-        setBackgroundResource(R.drawable.ott_bg_rank_item_not_selected)
+        setBackgroundResource(R.drawable.bg_deck_card)
         isClickable = true
         isFocusable = true
         val name = playlist.getOrNull(1).orEmpty()
@@ -62,21 +62,21 @@ class PlaylistGridAdapter(
                 setImageDrawable(AppCompatResources.getDrawable(context, iconRes(name)))
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
             } else {
-                setImageResource(coverImageRes)
-                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageDrawable(DeckIcon(1))
+                scaleType = ImageView.ScaleType.FIT_CENTER
             }
             alpha = 0.9f
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(82), Gravity.TOP))
 
         addView(TextView(context).apply {
             text = playlist.getOrNull(1).orEmpty()
-            textSize = 15f
+            textSize = 17f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             maxLines = 2
             setBackgroundResource(R.drawable.ott_bg_playlist_name)
             setPadding(dp(4), 0, dp(4), 0)
-        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34), Gravity.BOTTOM))
+        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.BOTTOM))
 
         setOnTouchListener { view, event ->
             when (event.action) {

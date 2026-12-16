@@ -50,16 +50,16 @@ class SettingsListAdapter(
             addView(ImageView(context).apply {
                 setImageResource(entry.icon)
                 scaleType = ImageView.ScaleType.CENTER_INSIDE
-            }, LinearLayout.LayoutParams(dp(28), dp(28)))
+            }, LinearLayout.LayoutParams(dp(35), dp(35)))
 
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(label(entry.title, 16, Color.WHITE), LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(label(entry.title, 19, Color.WHITE), LinearLayout.LayoutParams(-1, 0, 1f))
                 if (entry.subtitle.isNotEmpty()) {
-                    addView(label(entry.subtitle, 14, Color.rgb(193, 193, 193)), LinearLayout.LayoutParams(-1, 0, 1f))
+                    addView(label(entry.subtitle, 14, Color.rgb(173, 200, 203)), LinearLayout.LayoutParams(-1, 0, 1f))
                 }
-            }, LinearLayout.LayoutParams(0, dp(72), 1f).apply { marginStart = dp(10) })
+            }, LinearLayout.LayoutParams(0, dp(82), 1f).apply { marginStart = dp(10) })
 
             if (entry.checked != null) {
                 addView(Switch(context).apply {
@@ -99,7 +99,7 @@ class SettingsListAdapter(
                         "${entry.title}${entry.subtitle.takeIf(String::isNotEmpty)?.let { "，$it" }.orEmpty()}，${entry.actionText}",
                     )
                     gravity = Gravity.CENTER
-                    setBackgroundResource(R.drawable.bg_btn_glass)
+                    setBackgroundResource(R.drawable.bg_deck_card)
                     isFocusable = true
                     isFocusableInTouchMode = false
                     isClickable = true

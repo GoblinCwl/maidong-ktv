@@ -37,7 +37,7 @@ class QuickSearchAdapter(
                 val song = songs.getOrNull(songRow * 2 + column)
                 addView(
                     song?.let(::createSongCell) ?: View(context),
-                    LinearLayout.LayoutParams(0, dp(60), 1f).apply {
+                    LinearLayout.LayoutParams(0, dp(88), 1f).apply {
                         setMargins(dp(3), dp(2), dp(3), dp(2))
                     },
                 )
@@ -49,10 +49,10 @@ class QuickSearchAdapter(
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
         singers.take(4).forEach { singer ->
-            addView(createSingerTile(singer), LinearLayout.LayoutParams(0, dp(132), 1f))
+            addView(createSingerTile(singer), LinearLayout.LayoutParams(0, dp(160), 1f))
         }
         repeat((4 - singers.size.coerceAtMost(4)).coerceAtLeast(0)) {
-            addView(View(context), LinearLayout.LayoutParams(0, dp(132), 1f))
+            addView(View(context), LinearLayout.LayoutParams(0, dp(160), 1f))
         }
     }
 
@@ -69,7 +69,7 @@ class QuickSearchAdapter(
             scaleType = ImageView.ScaleType.CENTER_CROP
             // Android 4.4 不支持 outline 圆形裁剪, UiCompat 内部按版本跳过(退化为方形头像)。
             UiCompat.applyCircleOutline(this)
-        }, LinearLayout.LayoutParams(dp(88), dp(88)).apply { topMargin = dp(5) })
+        }, LinearLayout.LayoutParams(dp(108), dp(108)).apply { topMargin = dp(5) })
         addView(TextView(context).apply {
             text = name
             textSize = 15f
@@ -98,28 +98,35 @@ class QuickSearchAdapter(
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(context).apply {
                 text = song.title
-                textSize = 16f
+                textSize = 18f
                 setTextColor(Color.WHITE)
                 isSingleLine = true
                 ellipsize = TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(TextView(context).apply {
                 text = song.singer
-                textSize = 12f
-                setTextColor(Color.rgb(193, 193, 193))
+                textSize = 15f
+                setTextColor(Color.rgb(170,202,207))
                 isSingleLine = true
                 ellipsize = TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         addView(ImageView(context).apply {
-            setImageResource(R.drawable.ott_ic_more)
+            setImageResource(R.drawable.deck_more)
+            setOnClickListener { onSongMore(song) }
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            isClickable = false
+            isClickable = true
             isFocusable = false
         }, LinearLayout.LayoutParams(dp(40), dp(40)))
         installPress(this)
         setOnClickListener { onSongClick(song) }
         setOnLongClickListener { onSongMore(song); true }
+        setOnKeyListener { _, key, event ->
+            if(key==android.view.KeyEvent.KEYCODE_BUTTON_THUMBR || key==android.view.KeyEvent.KEYCODE_F5) {
+                if(event.action==0 && event.repeatCount==0) onSongMore(song)
+                true
+            } else false
+        }
         TvFocusStyler.install(this)
     }
 

@@ -73,14 +73,14 @@ object TvFocusStyler {
         }
         fun focusFill() = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(232, 49, 111), Color.rgb(255, 154, 48)),
+                intArrayOf(Color.rgb(12, 103, 86), Color.rgb(11, 77, 74)),
             ).apply {
                 when {
                     normalCornerRadii != null -> cornerRadii = normalCornerRadii.clone()
                     normalCornerRadius != null -> cornerRadius = normalCornerRadius
                     else -> cornerRadius = view.resources.displayMetrics.density * 7f
                 }
-                setStroke((view.resources.displayMetrics.density + 0.5f).toInt(), Color.argb(150, 255, 255, 255))
+                setStroke((view.resources.displayMetrics.density + 0.5f).toInt(), Color.argb(255, 102, 255, 208))
             }
 
         view.background = StateListDrawable().apply {

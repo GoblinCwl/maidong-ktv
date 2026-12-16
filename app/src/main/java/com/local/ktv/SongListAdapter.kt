@@ -101,7 +101,7 @@ class SongListAdapter(
                     } ?: View(context)
                     addView(
                         cell,
-                        LinearLayout.LayoutParams(0, -1, 1f),
+                        LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dp(4),dp(4),dp(4),dp(4)) },
                     )
                 }
             }
@@ -133,10 +133,21 @@ class SongListAdapter(
             setBackgroundResource(R.drawable.ott_bg_item)
             val info = songInfo(song, stacked = true)
             addView(info, LinearLayout.LayoutParams(0, dp(52), 1f))
-            if (!state.local || state.queued) {
-                addView(icon(if (state.queued) R.drawable.ic_order_song else R.drawable.ott_ic_download, null), LinearLayout.LayoutParams(dp(40), dp(40)))
+            val status = when {
+                state.current -> "播放中"
+                state.queued -> "已点"
+                state.downloading -> "${state.progress}%"
+                state.local -> "本地"
+                else -> "＋ 点歌"
             }
-            addView(icon(R.drawable.ott_ic_more, null), LinearLayout.LayoutParams(dp(40), dp(40)))
+            val badge = text(status,14,Color.rgb(116,248,209),Gravity.CENTER)
+            addView(badge,LinearLayout.LayoutParams(dp(74),dp(34)))
+            addView(icon(R.drawable.deck_more) { callbacks.onMore(song) }, LinearLayout.LayoutParams(dp(46), dp(46)))
+            setOnFocusChangeListener { _, active ->
+                badge.text = if(active && !state.current && !state.queued) "A  点歌" else status
+                badge.setTextColor(if(active) Color.WHITE else Color.rgb(116,248,209))
+                info.animate().translationX(if(active) dp(6).toFloat() else 0f).setDuration(145).start()
+            }
             configureSongCard(this, song, songIndex)
             if (songIndex >= columns) nextFocusUpId = cardId(songIndex - columns)
             if (column == 1) nextFocusLeftId = cardId(songIndex - 1)
@@ -155,20 +166,14 @@ class SongListAdapter(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.ott_bg_item)
-            val badge = if (order <= 3) {
-                icon(
-                    intArrayOf(R.drawable.ic_rank_order_1, R.drawable.ic_rank_order_2, R.drawable.ic_rank_order_3)[order - 1],
-                    null,
-                )
-            } else {
-                text(order.toString(), 16, Color.WHITE, Gravity.CENTER)
-            }
+            val badge = text(order.toString().padStart(2,'0'),18,
+                if (order<=3) Color.rgb(112,244,202) else Color.LTGRAY,Gravity.CENTER)
             addView(badge, LinearLayout.LayoutParams(dp(47), dp(48)))
             addView(songInfo(song, stacked = false), LinearLayout.LayoutParams(0, dp(48), 1f))
             if (!state.local || state.queued) {
-                addView(icon(if (state.queued) R.drawable.ic_order_song else R.drawable.ott_ic_download, null), LinearLayout.LayoutParams(dp(40), dp(40)))
+                addView(icon(if (state.queued) R.drawable.deck_ctrl_orderlist else R.drawable.deck_download, null), LinearLayout.LayoutParams(dp(40), dp(40)))
             }
-            addView(icon(R.drawable.ott_ic_more, null), LinearLayout.LayoutParams(dp(40), dp(40)))
+            addView(icon(R.drawable.deck_more) { callbacks.onMore(song) }, LinearLayout.LayoutParams(dp(40), dp(40)))
             configureSongCard(this, song, index)
         }
     }
@@ -180,14 +185,14 @@ class SongListAdapter(
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.ott_bg_download)
             addView(
-                if (state.current) icon(R.drawable.ott_ic_playing, null)
+                if (state.current) icon(R.drawable.deck_playing, null)
                 else text((index + 1).toString(), 16, Color.WHITE, Gravity.CENTER),
                 LinearLayout.LayoutParams(dp(47), dp(48)),
             )
             addView(songInfo(song, stacked = false), LinearLayout.LayoutParams(0, dp(48), 1f))
             if (!state.current) {
-                addView(icon(R.drawable.ic_add_to_top) { callbacks.onTop(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
-                addView(icon(R.drawable.ic_delete) { callbacks.onDelete(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
+                addView(icon(R.drawable.deck_top) { callbacks.onTop(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
+                addView(icon(R.drawable.deck_delete) { callbacks.onDelete(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
             }
             configureSongCard(this, song, index)
         }
@@ -210,19 +215,19 @@ class SongListAdapter(
             }
             when {
                 state.failed || state.paused -> addView(
-                    icon(R.drawable.ic_download_retry) { callbacks.onPauseResume(song) },
+                    icon(R.drawable.deck_ctrl_replay) { callbacks.onPauseResume(song) },
                     LinearLayout.LayoutParams(dp(36), dp(36)),
                 )
                 state.downloading -> addView(
-                    icon(R.drawable.ic_pause) { callbacks.onPauseResume(song) },
+                    icon(R.drawable.deck_ctrl_pause) { callbacks.onPauseResume(song) },
                     LinearLayout.LayoutParams(dp(36), dp(36)),
                 )
                 state.local -> addView(
-                    icon(R.drawable.ott_ic_play) { callbacks.onPrimary(song) },
+                    icon(R.drawable.deck_play) { callbacks.onPrimary(song) },
                     LinearLayout.LayoutParams(dp(36), dp(36)),
                 )
             }
-            addView(icon(R.drawable.ic_delete) { callbacks.onDelete(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
+            addView(icon(R.drawable.deck_delete) { callbacks.onDelete(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
             configureSongCard(this, song, index)
         }
     }
@@ -233,7 +238,7 @@ class SongListAdapter(
         setBackgroundResource(R.drawable.ott_bg_item)
         addView(text((index + 1).toString(), 16, Color.WHITE, Gravity.CENTER), LinearLayout.LayoutParams(dp(47), dp(48)))
         addView(songInfo(song, stacked = false), LinearLayout.LayoutParams(0, dp(48), 1f))
-        addView(icon(R.drawable.ic_order_song) { callbacks.onPrimary(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
+        addView(icon(R.drawable.deck_ctrl_orderlist) { callbacks.onPrimary(song) }, LinearLayout.LayoutParams(dp(36), dp(36)))
         configureSongCard(this, song, index)
     }
 
@@ -241,11 +246,11 @@ class SongListAdapter(
         orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         if (stacked) {
-            addView(text(song.title.orEmpty(), 16, Color.WHITE, Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(text(song.singer.orEmpty(), 14, Color.rgb(193, 193, 193), Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(text(song.title.orEmpty(), 18, Color.WHITE, Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(text(song.singer.orEmpty(), 14, Color.rgb(167,196,200), Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
-            addView(text(song.title.orEmpty(), 16, Color.WHITE, Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = dp(12) })
-            addView(text(song.singer.orEmpty(), 16, Color.rgb(193, 193, 193), Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(0, -1, 1f))
+            addView(text(song.title.orEmpty(), 18, Color.WHITE, Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = dp(12) })
+            addView(text(song.singer.orEmpty(), 16, Color.rgb(167,196,200), Gravity.START or Gravity.CENTER_VERTICAL), LinearLayout.LayoutParams(0, -1, 1f))
         }
     }
 
@@ -288,6 +293,12 @@ class SongListAdapter(
         (card as? ViewGroup)?.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         installPressAnimation(card)
         card.setOnClickListener { callbacks.onPrimary(song) }
+        card.setOnKeyListener { _, code, event ->
+            if (code == android.view.KeyEvent.KEYCODE_BUTTON_THUMBR || code == android.view.KeyEvent.KEYCODE_F5) {
+                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) callbacks.onMore(song)
+                true
+            } else false
+        }
         card.setOnLongClickListener { callbacks.onMore(song); true }
     }
 

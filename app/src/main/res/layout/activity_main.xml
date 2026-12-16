@@ -11,7 +11,7 @@
     android:id="@+id/layout_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_app">
+    android:background="@drawable/deck_background">
 
     <!-- ============== 顶部状态栏 ============== -->
     <LinearLayout
@@ -32,7 +32,7 @@
             android:layout_height="44dp"
             android:contentDescription="麦动"
             android:scaleType="fitCenter"
-            android:src="@drawable/ktv_logo" />
+            android:src="@drawable/deck_logo" />
 
         <TextView
             android:id="@+id/top_brand_name"
@@ -40,7 +40,7 @@
             android:layout_height="44dp"
             android:layout_marginStart="8dp"
             android:gravity="center_vertical"
-            android:text="麦动"
+            android:text="麦动 Deck"
             android:textColor="#FFFFFFFF"
             android:textSize="22sp"
             android:textStyle="bold" />
@@ -49,17 +49,21 @@
         <TextView
             android:id="@+id/btn_top_search"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:layout_marginStart="10dp"
             android:background="@drawable/bg_btn_top_search"
             android:gravity="center_vertical"
             android:paddingStart="12dp"
             android:paddingEnd="16dp"
-            android:text="⌕  搜索"
+            android:text="搜索   X"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
 
-        <!-- 占位 spacer -->
+        <TextView android:id="@+id/deck_menu" android:layout_width="wrap_content"
+            android:layout_height="40dp" android:paddingHorizontal="15dp" android:layout_marginStart="10dp"
+            android:gravity="center" android:text="目录   ·   VIEW" android:textStyle="bold"
+            android:textSize="15sp" android:textColor="#90F9D4" android:focusable="true"
+            android:background="@drawable/bg_deck_card" />
         <View
             android:id="@+id/top_bar_spacer"
             android:layout_width="0dp"
@@ -70,7 +74,7 @@
         <LinearLayout
             android:id="@+id/btn_top_order"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_btn_top_action"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -81,11 +85,11 @@
                 android:id="@+id/text_top_order_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:drawableStart="@drawable/ott_ic_ctrl_orderlist"
+                android:drawableStart="@drawable/deck_ctrl_orderlist"
                 android:drawablePadding="5dp"
                 android:text="已点"
                 android:textColor="#FFFFFFFF"
-                android:textSize="13sp" />
+                android:textSize="15sp" />
 
             <TextView
                 android:id="@+id/text_top_order_badge"
@@ -103,77 +107,77 @@
         <TextView
             android:id="@+id/btn_top_vocal"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/bg_btn_top_action"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="12dp"
-            android:drawableStart="@drawable/ott_ic_ctrl_music_origin"
+            android:drawableStart="@drawable/deck_ctrl_music_origin"
             android:drawablePadding="5dp"
             android:text="原唱"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/btn_top_next"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/bg_btn_top_action"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="12dp"
-            android:drawableStart="@drawable/ott_ic_ctrl_switch_song"
+            android:drawableStart="@drawable/deck_ctrl_switch_song"
             android:drawablePadding="5dp"
             android:text="切歌"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/btn_top_pause"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/bg_btn_top_action"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="12dp"
-            android:drawableStart="@drawable/ott_ic_ctrl_pause"
+            android:drawableStart="@drawable/deck_ctrl_pause"
             android:drawablePadding="5dp"
             android:text="暂停"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/btn_top_replay"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/bg_btn_top_action"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="12dp"
-            android:drawableStart="@drawable/ott_ic_ctrl_replay"
+            android:drawableStart="@drawable/deck_ctrl_replay"
             android:drawablePadding="5dp"
             android:text="重唱"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/btn_top_tone"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="40dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/bg_btn_top_action"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="12dp"
-            android:drawableStart="@drawable/ott_ic_ctrl_volume"
+            android:drawableStart="@drawable/deck_ctrl_volume"
             android:drawablePadding="5dp"
             android:text="调音"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
 
         <ImageView
             android:layout_width="30dp"
@@ -182,7 +186,7 @@
             android:contentDescription="WiFi"
             android:padding="6dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ott_ic_wifi" />
+            android:src="@drawable/deck_wifi" />
     </LinearLayout>
 
     <!-- ============== 底部控制栏 ============== -->
@@ -206,15 +210,15 @@
             android:gravity="center_vertical"
             android:paddingStart="16dp"
             android:paddingEnd="20dp"
-            android:text="💗 猜你想唱"
+            android:text="猜你喜欢"
             android:textColor="#FFFFFFFF"
             android:textSize="14sp" />
 
         <!-- 占位 -->
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+        <TextView android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:gravity="center" android:singleLine="true"
+            android:text="A  确认      B  返回      Y  已点      VIEW  目录"
+            android:textSize="15sp" android:textColor="#B8D7D3" />
 
         <!-- 右侧:设置 + 退出 -->
         <TextView
@@ -225,7 +229,7 @@
             android:gravity="center_vertical"
             android:paddingStart="16dp"
             android:paddingEnd="20dp"
-            android:text="▣  扫码点歌"
+            android:text="扫码点歌"
             android:textColor="#FFFFFFFF"
             android:textSize="14sp" />
 
@@ -238,7 +242,7 @@
             android:gravity="center_vertical"
             android:paddingStart="16dp"
             android:paddingEnd="20dp"
-            android:text="⚙ 设置"
+            android:text="设置"
             android:textColor="#FFFFFFFF"
             android:textSize="14sp" />
 
@@ -251,7 +255,7 @@
             android:gravity="center_vertical"
             android:paddingStart="16dp"
             android:paddingEnd="20dp"
-            android:text="↩ 退出"
+            android:text="退出"
             android:textColor="#FFFFFFFF"
             android:textSize="14sp" />
     </LinearLayout>
@@ -424,7 +428,7 @@
                             android:paddingEnd="10dp"
                             android:textColor="#FFF"
                             android:textColorHint="#80FFFFFF"
-                            android:textSize="13sp"
+                            android:textSize="15sp"
                             android:hint="搜索  输入首字母搜索"
                             android:imeOptions="actionSearch"
                             android:singleLine="true" />
@@ -593,7 +597,7 @@
                             android:layout_width="0dp"
                             android:layout_height="0dp"
                             android:visibility="gone"
-                            android:text="麦动"
+                            android:text="麦动 Deck"
                             android:textColor="#FFFFD56B"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -675,7 +679,7 @@
                         android:gravity="center"
                         android:text="1 / 1"
                         android:textColor="#FFE0E0FF"
-                        android:textSize="13sp" />
+                        android:textSize="15sp" />
 
                     <TextView
                         android:id="@+id/btn_prev_page"
@@ -683,7 +687,7 @@
                         android:layout_height="30dp"
                         android:gravity="center"
                         android:background="@drawable/bg_btn_pager"
-                        android:text="上一页"
+                        android:text="LB   上一页"
                         android:textColor="#FFF"
                         android:textSize="12sp"
                         android:layout_marginEnd="8dp" />
@@ -694,7 +698,7 @@
                         android:layout_height="30dp"
                         android:gravity="center"
                         android:background="@drawable/bg_btn_pager"
-                        android:text="下一页"
+                        android:text="下一页   RB"
                         android:textColor="#FFF"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -766,7 +770,7 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_home_card_green"
+                        android:background="@drawable/bg_deck_card"
                         android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="10dp" android:text="常唱" android:textColor="#FFFFFFFF" android:textSize="20sp" />
 
                     <TextView
@@ -775,7 +779,7 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:layout_marginEnd="6dp"
-                        android:background="@drawable/bg_home_card_violet"
+                        android:background="@drawable/bg_deck_card"
                         android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="10dp" android:text="收藏" android:textColor="#FFFFFFFF" android:textSize="20sp" />
 
                     <TextView
@@ -783,7 +787,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_home_card_sky"
+                        android:background="@drawable/bg_deck_card"
                         android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="10dp" android:text="分类" android:textColor="#FFFFFFFF" android:textSize="20sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -802,7 +806,7 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:layout_marginBottom="6dp"
-                    android:background="@drawable/home_card_rank"
+                    android:background="@drawable/bg_deck_card"
                     android:gravity="top|start" android:padding="14dp" android:text="排行榜" android:textColor="#FFFFFFFF" android:textSize="20sp" />
 
                 <TextView
@@ -811,7 +815,7 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:layout_marginBottom="6dp"
-                    android:background="@drawable/home_card_song"
+                    android:background="@drawable/bg_deck_card"
                     android:gravity="top|start" android:padding="14dp" android:text="歌名" android:textColor="#FFFFFFFF" android:textSize="20sp" />
 
                 <TextView
@@ -820,7 +824,7 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:layout_marginBottom="6dp"
-                    android:background="@drawable/home_card_singer"
+                    android:background="@drawable/bg_deck_card"
                     android:gravity="top|start" android:padding="14dp" android:text="歌星" android:textColor="#FFFFFFFF" android:textSize="20sp" />
 
                 <TextView
@@ -828,7 +832,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:background="@drawable/home_card_local"
+                    android:background="@drawable/bg_deck_card"
                     android:gravity="top|start" android:padding="14dp" android:text="本地" android:textColor="#FFFFFFFF" android:textSize="20sp" />
             </LinearLayout>
 

@@ -150,6 +150,10 @@ class LocalRemoteServer(private val context: Context) {
                 }
                 val body = String(bodyBytes, 0, offset, Charsets.UTF_8)
                 // 手机端已成功建立会话并访问页面/接口 → 记录活跃(用于控制二维码显隐)。
+                if (path == "/deck-bridge") {
+                    write(client, ApiResponse(200, "deck-v1", "text/plain"))
+                    return
+                }
                 lastActivityAtMs = System.currentTimeMillis()
                 val response = when {
                     pageRequest -> asset("mobile/index.html", "text/html; charset=utf-8")

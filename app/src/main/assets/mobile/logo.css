@@ -1,2 +1,9 @@
-.brand-mark{padding:0;overflow:hidden;background:#46126d;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 25px rgba(178,63,255,.28)}
-.brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+.brand-mark{padding:0;overflow:hidden;background:#0b2530;border:1px solid #34525d;box-shadow:none}
+.brand-mark svg{display:block;width:100%;height:100%}
+.hero-card,.glass-card,.next-card,.search-box,.song{box-shadow:none;border:1px solid #26414c}
+.hero-card{background:linear-gradient(126deg,#134d4b,#10212d)}
+.glass-card,.song,.next-card{background:#142c38}
+.aurora,.mesh,.hero-glow{display:none}
+button:focus-visible{outline:3px solid #63edc3;outline-offset:2px}
+button:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

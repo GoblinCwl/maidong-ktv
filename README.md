@@ -1,3 +1,21 @@
+# 麦动 Deck 1.6.0 · 本地测试版
+
+原作者 [杨家三郎](https://gitee.com/yangyachao-X/maidong-ktv)。基于 [麦动 KTV 1.5.10](https://github.com/ktv668899/maidong-ktv/tree/v1.5.10) 修改。沿用原项目许可和免费非商用限制。以下为本分支说明，后附原项目资料。
+
+- 包名 `com.local.ktv.deck`，独立目录 `MaidongDeck`。可与原版共存，首次运行按照提示授权、同步。原版的收藏及下载不自动迁移。后续升级请使用同一签名的 Deck 版 APK。
+- 横屏按 1280×720 逻辑尺寸缩放，兼顾 1280×800、1920×1080、2560×1440、3840×2160。实际清晰度取决于 Waydroid 输出和投屏设备。
+- 方向键或左摇杆移动，A 确认，B 返回，X 快搜，Y 已点，Start 播放或暂停。若 Waydroid 只收到键盘事件，可在 Steam 输入中将这些键依次映射为方向键、Enter、Esc、F3、F4、空格。系统弹窗由 Android 处理。
+- View（F2）呼出跨页面目录，B 收起。分页列表用 LB / RB（PageUp / PageDown）翻页。歌曲卡片上按右摇杆 R3（F5）、长按或点击省略号，可打开歌曲操作。全屏播放器保留原遥控逻辑。
+- 使用 JDK 17、Android SDK 35、Gradle 8.13 执行 `gradle :app:assembleDebug`。
+
+### 允许手机点歌
+
+1. 先启动 Waydroid。在 SteamOS 桌面运行随附的 `麦动扫码.sh`，也可以在项目根目录运行 `python3 tools/deck_lan.py`。使用默认 Waydroid 子网 192.168.240.0/24。工具自动选择第一个可用的家庭有线或无线 IPv4 接口。
+2. 在麦动 Deck 选择扫码点歌。用连接同一家庭网络的手机扫码，访客 Wi-Fi 或客户端隔离可能阻止访问。每次重启工具后需重新扫码。切换网络后请重启工具。
+3. 关闭工具窗口即停止共享。仅在可信网络使用，点歌页面使用明文 HTTP，持链接的人可操作队列和播放。Deck 端口 18765 用于手机，虚拟网桥端口 18764 用于应用注册。无须 root，不修改防火墙。不要在路由器上做公网端口映射。
+
+---
+
 <p align="center">
   <img src="app/src/main/res/drawable-nodpi/ktv_logo.png" width="140" alt="麦动 KTV Logo">
 </p>

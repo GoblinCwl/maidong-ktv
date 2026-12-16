@@ -415,7 +415,7 @@ class MainActivity : AppCompatActivity() {
     private val homeBannerRunnable = object : Runnable {
         override fun run() {
             homeBannerIndex = (homeBannerIndex + 1) % homeBanners.size
-            homePosterView?.setBackgroundResource(homeBanners[homeBannerIndex])
+            homePosterView?.background = DeckArt(homeBannerIndex)
             textPosterPage?.text = "${homeBannerIndex + 1}/${homeBanners.size}"
             main.postDelayed(this, 5000L)
         }
@@ -454,6 +454,17 @@ class MainActivity : AppCompatActivity() {
     private var tableBroadcastText: String? = "欢迎光临"
 
     private class LyricLine(val timeMs: Int, val text: String?)
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val dm = newBase.resources.displayMetrics
+        val scale = minOf(maxOf(dm.widthPixels, dm.heightPixels) / 1280f,
+            minOf(dm.widthPixels, dm.heightPixels) / 720f).coerceIn(.65f, 4f)
+        val cfg = android.content.res.Configuration(newBase.resources.configuration)
+        cfg.densityDpi = (160 * scale).toInt()
+        cfg.screenWidthDp = (dm.widthPixels / scale).toInt()
+        cfg.screenHeightDp = (dm.heightPixels / scale).toInt()
+        super.attachBaseContext(newBase.createConfigurationContext(cfg))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -776,6 +787,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        main.removeCallbacks(bridgeTick)
+        main.post(bridgeTick)
     }
 
     @Deprecated("Deprecated in Android")
@@ -784,6 +797,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(bridgeTick)
         super.onDestroy()
         io.shutdownNow()
         main.removeCallbacks(lyricTicker)
@@ -1033,22 +1047,7 @@ class MainActivity : AppCompatActivity() {
         if (target > 0 && kotlin.math.abs(row.layoutParams.height - target) > dp(2)) {
             row.layoutParams = row.layoutParams.apply { height = target }
         }
-        val artSize = (target - dp(16)).coerceAtLeast(dp(26))
-        val labelSp = target / resources.displayMetrics.density * 0.24f
-        mapOf(
-            R.id.home_card_regular to R.drawable.home_art_regular,
-            R.id.home_card_favorite to R.drawable.home_art_favorite,
-            R.id.home_card_category to R.drawable.home_art_category,
-        ).forEach { (viewId, artRes) ->
-            findViewById<TextView?>(viewId)?.apply {
-                val art = AppCompatResources.getDrawable(context, artRes)?.mutate() ?: return@apply
-                art.setBounds(0, 0, artSize, artSize)
-                setCompoundDrawablesRelative(null, null, art, null)
-                compoundDrawablePadding = dp(8)
-                textSize = labelSp
-                setPadding(dp(14), dp(6), dp(10), dp(6))
-            }
-        }
+
     }
 
     private fun buildShell() {
@@ -2384,9 +2383,9 @@ class MainActivity : AppCompatActivity() {
     private fun vocalActionText(): String = if (originalVocal) "伴唱" else "原唱"
 
     private fun vocalActionIcon(): Int = if (originalVocal) {
-        R.drawable.ott_ic_ctrl_music_accomp
+        R.drawable.deck_ctrl_music_accomp
     } else {
-        R.drawable.ott_ic_ctrl_music_origin
+        R.drawable.deck_ctrl_music_origin
     }
 
     /**
@@ -2457,7 +2456,7 @@ class MainActivity : AppCompatActivity() {
         header.setPadding(dp(12), dp(4), dp(12), dp(4))
         header.setBackgroundColor(Color.TRANSPARENT)
         val logo = ImageView(this)
-        logo.setImageResource(R.drawable.ktv_logo)
+        logo.setImageResource(R.drawable.deck_logo)
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER)
         header.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
         val song = label(currentAndNextText(), 18, Color.WHITE)
@@ -2552,7 +2551,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         addControl(R.drawable.ic_return_order, "返回点歌") { exitFullScreenPlayer() }
-        addControl(R.drawable.ott_ic_ctrl_orderlist, "已点") {
+        addControl(R.drawable.deck_ctrl_orderlist, "已点") {
             exitFullScreenPlayer()
             showOrderListPage()
         }
@@ -2562,13 +2561,13 @@ class MainActivity : AppCompatActivity() {
         ) {
             toggleOriginalVocal()
         }.also { (text, icon) -> fullScreenVocalText = text; fullScreenVocalIcon = icon }
-        addControl(R.drawable.ott_ic_ctrl_switch_song, "切歌") { playNext() }
+        addControl(R.drawable.deck_ctrl_switch_song, "切歌") { playNext() }
         addControl(
-            if (playWhenPrepared) R.drawable.ott_ic_ctrl_pause else R.drawable.ott_ic_ctrl_play,
+            if (playWhenPrepared) R.drawable.deck_ctrl_pause else R.drawable.deck_ctrl_play,
             if (playWhenPrepared) "暂停" else "播放"
         ) { togglePlay() }.also { (text, icon) -> fullScreenPauseText = text; fullScreenPauseIcon = icon }
-        addControl(R.drawable.ott_ic_ctrl_replay, "重唱") { replay() }
-        addControl(R.drawable.ott_ic_ctrl_volume, "调音") { showTuningDialog() }
+        addControl(R.drawable.deck_ctrl_replay, "重唱") { replay() }
+        addControl(R.drawable.deck_ctrl_volume, "调音") { showTuningDialog() }
 
         controlItems.forEachIndexed { index, item ->
             item.nextFocusLeftId = controlItems.getOrNull(index - 1)?.id ?: item.id
@@ -3393,7 +3392,64 @@ class MainActivity : AppCompatActivity() {
         right.addView(label("导入目录：" + library.importDir.getAbsolutePath(), 18, Color.LTGRAY))
     }
 
+    @Volatile private var deckUrl = ""
+    private val bridgeTick = object : Runnable {
+        override fun run() {
+            if (isDestroyed || isFinishing) return
+            refreshBridge(false)
+            main.postDelayed(this, 12000L)
+        }
+    }
+
+    private fun inWaydroid() = remoteServer.address()?.startsWith("192.168.240.") == true
+
+    private fun refreshBridge(open: Boolean) {
+        if (!inWaydroid() || !remoteServer.isRunning()) {
+            if (open) presentMobileDialog()
+            return
+        }
+        val port = remoteServer.port()
+        Thread {
+            val next = runCatching {
+                val conn = java.net.URL("http://192.168.240.1:18764/$port")
+                    .openConnection(java.net.Proxy.NO_PROXY) as java.net.HttpURLConnection
+                try {
+                    conn.connectTimeout = 900
+                    conn.readTimeout = 1700
+                    conn.instanceFollowRedirects = false
+                    val line = conn.inputStream.bufferedReader().use { it.readLine() }.orEmpty()
+                    val uri = android.net.Uri.parse(line)
+                    if (uri.scheme == "http" && LocalRemoteServer.isPrivateIpv4(uri.host.orEmpty())
+                        && uri.port == 18765 && uri.path == "/mobile" && uri.userInfo == null &&
+                        uri.query.orEmpty().matches(Regex("key=[a-zA-Z0-9_-]{24}"))) line else ""
+                } finally { conn.disconnect() }
+            }.getOrDefault("")
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing && remoteServer.port() == port) {
+                    if (deckUrl != next) {
+                        deckUrl = next
+                        updateMobileQrOverlay()
+                        updateFullScreenQrOverlay()
+                    }
+                    if (open) {
+                        if (remoteUrl().isBlank()) android.app.AlertDialog.Builder(this)
+                            .setTitle("开启手机点歌")
+                            .setMessage("请在 Steam Deck 桌面运行「麦动扫码.sh」，保持窗口打开。手机连接同一局域网后再试。")
+                            .setPositiveButton("重试") { _, _ -> showMobileRemoteDialog() }
+                            .setNegativeButton("返回", null).show()
+                        else presentMobileDialog()
+                    }
+                }
+            }
+        }.start()
+    }
+
     private fun showMobileRemoteDialog() {
+        if (!remoteServer.isRunning()) startRemoteServer()
+        refreshBridge(true)
+    }
+
+    private fun presentMobileDialog() {
         // 自愈:服务没在跑就先尝试启动(可能因网络切换/瞬时问题停止过)。
         if (!remoteServer.isRunning()) startRemoteServer()
         val url = remoteUrl()
@@ -3420,7 +3476,7 @@ class MainActivity : AppCompatActivity() {
         val compact = screenHeightDp < 620f
         val qrSide = min(
             (screenHeightDp * 0.30f).toInt(),
-            if (compact) 118 else 158,
+            if (compact) 135 else 216,
         ).coerceAtLeast(96)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -3444,8 +3500,7 @@ class MainActivity : AppCompatActivity() {
         qrCard.addView(qr, FrameLayout.LayoutParams(dp(qrSide), dp(qrSide)))
         panel.addView(qrCard, LinearLayout.LayoutParams(-2, -2))
         // 右：标题 + 金色分隔线 + 说明 + 地址 + 确定按钮。
-        val lanAddress = remoteServer.address()
-            ?.takeIf { remoteServer.port() > 0 }?.let { "${it}:${remoteServer.port()}" }.orEmpty()
+        val lanAddress = android.net.Uri.parse(url).authority.orEmpty()
         val info = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -3488,7 +3543,7 @@ class MainActivity : AppCompatActivity() {
         val confirm = TextView(this).apply {
             text = "确 定"
             textSize = if (compact) 13f else 15f
-            setTextColor(Color.rgb(59, 18, 92))
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
@@ -3512,7 +3567,7 @@ class MainActivity : AppCompatActivity() {
                 dialog = dialog,
                 scroll = scroll,
                 content = panel,
-                preferredWidthDp = if (compact) 420 else 520,
+                preferredWidthDp = if (compact) 440 else 570,
                 widthRatio = 0.9f,
             )
             TvFocusStyler.installAction(confirm)
@@ -3548,7 +3603,7 @@ class MainActivity : AppCompatActivity() {
                 text = "手机点歌"
                 textSize = 13f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(59, 18, 92))
+                setTextColor(Color.rgb(19, 43, 52))
             }, LinearLayout.LayoutParams(-1, dp(24)))
             setOnClickListener { showMobileRemoteDialog() }
         }
@@ -3586,7 +3641,7 @@ class MainActivity : AppCompatActivity() {
                 text = "扫码点歌"
                 textSize = if (compactUi) 9f else 10f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(59, 18, 92))
+                setTextColor(Color.rgb(19, 43, 52))
                 includeFontPadding = false
             }, LinearLayout.LayoutParams(-1, dp(if (compactUi) 16 else 18)))
             setOnClickListener { showMobileRemoteDialog() }
@@ -3643,7 +3698,7 @@ class MainActivity : AppCompatActivity() {
                     json.put("vocal", if (originalVocal) "原唱" else "伴唱")
                     json.put("vocalChannelMode", vocalChannelMode)
                     json.put("singMode", singMode)
-                    json.put("remoteUrl", remoteUrl())
+                    json.put("remoteUrl", remoteUrl().substringBefore("?"))
                     return json.toString()
                 } catch (e: Exception) {
                     return errorJson(e)
@@ -4357,6 +4412,7 @@ class MainActivity : AppCompatActivity() {
         if (!remoteServer.isRunning() || remoteServer.port() <= 0) return ""
         val overrideHost = Settings.Global.getString(contentResolver, "maidong_remote_host")
             ?.takeIf { LocalRemoteServer.isPrivateIpv4(it) }
+        if (inWaydroid() && overrideHost == null) return deckUrl
         val host = overrideHost ?: remoteServer.address() ?: return ""
         return "http://$host:${remoteServer.port()}/mobile"
     }
@@ -5609,13 +5665,13 @@ class MainActivity : AppCompatActivity() {
         if (textPlayPause != null) textPlayPause.setText(if (playing) "暂停" else "播放")
         if (btnTopPause != null) btnTopPause!!.setText(if (playing) "暂停" else "播放")
         if (btnTopVocal != null) btnTopVocal!!.setText(vocalActionText())
-        setTopControlIcon(btnTopPause, if (playing) R.drawable.ott_ic_ctrl_pause else R.drawable.ott_ic_ctrl_play)
+        setTopControlIcon(btnTopPause, if (playing) R.drawable.deck_ctrl_pause else R.drawable.deck_ctrl_play)
         setTopControlIcon(
             btnTopVocal,
             vocalActionIcon(),
         )
         fullScreenPauseText?.text = if (playing) "暂停" else "播放"
-        fullScreenPauseIcon?.setImageResource(if (playing) R.drawable.ott_ic_ctrl_pause else R.drawable.ott_ic_ctrl_play)
+        fullScreenPauseIcon?.setImageResource(if (playing) R.drawable.deck_ctrl_pause else R.drawable.deck_ctrl_play)
         fullScreenVocalText?.text = vocalActionText()
         fullScreenVocalIcon?.setImageResource(vocalActionIcon())
         playerController?.updatePlayState(playing)
@@ -6462,12 +6518,14 @@ class MainActivity : AppCompatActivity() {
         val isFavorite = store.isFavorite(song)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(28), dp(8), dp(28), dp(22))
+            setBackgroundResource(R.drawable.bg_tuning_dialog)
+            setPadding(dp(24), dp(22), dp(24), dp(22))
         }
         val title = TextView(this).apply {
-            text = song.title.orEmpty()
+            text = song.title.orEmpty() + "   /   " + song.singer.orEmpty()
             textSize = 24f
-            gravity = Gravity.CENTER
+            gravity = Gravity.START
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
             setTextColor(Color.WHITE)
             setPadding(0, dp(8), 0, dp(20))
         }
@@ -6479,30 +6537,34 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             isFocusable = true
             isClickable = true
-            setBackgroundResource(R.drawable.bg_song_action_focus)
+            setBackgroundResource(R.drawable.bg_deck_card)
             addView(ImageView(this@MainActivity).apply {
                 setImageResource(iconRes)
                 // imageTintList 属性是 API 21 引入的, 用 ImageViewCompat 兼容到 API 14。
                 iconTint?.let { ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(it)) }
-                setPadding(dp(18), dp(18), dp(18), dp(18))
+                setPadding(dp(14), dp(14), dp(14), dp(14))
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.rgb(92, 92, 97))
+                    setColor(Color.rgb(23, 60, 65))
                 }
-            }, LinearLayout.LayoutParams(dp(76), dp(76)))
+            }, LinearLayout.LayoutParams(dp(60), dp(60)))
             addView(TextView(this@MainActivity).apply {
                 text = labelText; textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 setPadding(0, dp(8), 0, 0)
             }, LinearLayout.LayoutParams(-1, -2))
             setOnClickListener { dialog.dismiss(); block() }
         }
-        actions.addView(action(R.drawable.ott_ic_top, "置顶") {
+        if (browseMode != "ordered" && !orderQueue.orEmpty().contains(song)) {
+            actions.addView(action(R.drawable.deck_ctrl_orderlist,"点歌") { handleSongPrimary(song) },
+                LinearLayout.LayoutParams(0,-2,1f))
+        }
+        actions.addView(action(R.drawable.deck_top, "置顶") {
             if (!orderQueue!!.contains(song)) addToQueue(song)
             moveQueuedSongToNext(song)
             toast("已置顶：${song.title}")
         }, LinearLayout.LayoutParams(0, -2, 1f))
         actions.addView(action(
-            if (isFavorite) R.drawable.ott_ic_favorite_cancel else R.drawable.ott_ic_favorite,
+            if (isFavorite) R.drawable.deck_favorite_cancel else R.drawable.deck_favorite,
             if (isFavorite) "取消收藏" else "收藏",
             if (isFavorite) Color.rgb(233, 30, 99) else null,
         ) {
@@ -6515,23 +6577,21 @@ class MainActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(0, -2, 1f))
         if (hasLocalFile) {
-            actions.addView(action(R.drawable.ott_ic_delete, "删除文件") {
+            actions.addView(action(R.drawable.deck_delete, "删除文件") {
                 confirmDeleteLocalFile(song)
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
+        for (i in 0 until actions.childCount) {
+            val tile=actions.getChildAt(i)
+            tile.layoutParams=LinearLayout.LayoutParams(0,dp(124),1f).apply {setMargins(dp(4),0,dp(4),0)}
+        }
         panel.addView(actions, LinearLayout.LayoutParams(-1, -2))
-        panel.addView(TextView(this).apply {
-            text = song.singer.orEmpty()
-            textSize = 20f
-            gravity = Gravity.CENTER_VERTICAL
-            setTextColor(Color.WHITE)
-            setPadding(dp(24), 0, dp(24), 0)
-            setBackgroundResource(R.drawable.ott_bg_item)
-            isFocusable = false
-            isClickable = false
-        }, LinearLayout.LayoutParams(-1, dp(70)).apply { topMargin = dp(22) })
         dialog = AlertDialog.Builder(this).setView(panel).create()
-        dialog.showForTv(afterShow = { actions.getChildAt(0)?.requestFocus() })
+        dialog.showForTv(afterShow = {
+            dialog.window?.setLayout(dp(620),-2)
+            dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            actions.getChildAt(0)?.requestFocus()
+        })
     }
 
     private fun hasValidLocalSongFile(song: Song): Boolean {
@@ -7210,6 +7270,7 @@ class MainActivity : AppCompatActivity() {
         // ===== 顶栏/底栏控件 =====
         topBar = findViewById<View?>(R.id.top_bar)
         bottomBar = findViewById<View?>(R.id.bottom_bar)
+        findViewById<TextView>(R.id.deck_menu).setOnClickListener { openDeckMenu() }
         textLogo = findViewById<ImageView?>(R.id.text_logo)
         topBrandName = findViewById<TextView?>(R.id.top_brand_name)
         contentFrame = findViewById<FrameLayout?>(R.id.content_frame)
@@ -7225,15 +7286,15 @@ class MainActivity : AppCompatActivity() {
         btnTopTone = findViewById<TextView?>(R.id.btn_top_tone)
         btnTopVocal?.text = vocalActionText()
         btnTopPause?.text = if (playWhenPrepared) "暂停" else "播放"
-        setTopControlIcon(textTopOrderLabel, R.drawable.ott_ic_ctrl_orderlist)
+        setTopControlIcon(textTopOrderLabel, R.drawable.deck_ctrl_orderlist)
         setTopControlIcon(btnTopVocal, vocalActionIcon())
-        setTopControlIcon(btnTopNext, R.drawable.ott_ic_ctrl_switch_song)
+        setTopControlIcon(btnTopNext, R.drawable.deck_ctrl_switch_song)
         setTopControlIcon(
             btnTopPause,
-            if (playWhenPrepared) R.drawable.ott_ic_ctrl_pause else R.drawable.ott_ic_ctrl_play,
+            if (playWhenPrepared) R.drawable.deck_ctrl_pause else R.drawable.deck_ctrl_play,
         )
-        setTopControlIcon(btnTopReplay, R.drawable.ott_ic_ctrl_replay)
-        setTopControlIcon(btnTopTone, R.drawable.ott_ic_ctrl_volume)
+        setTopControlIcon(btnTopReplay, R.drawable.deck_ctrl_replay)
+        setTopControlIcon(btnTopTone, R.drawable.deck_ctrl_volume)
         btnBottomGuess = findViewById<TextView?>(R.id.btn_bottom_guess)
         btnBottomMobileOrder = findViewById<TextView?>(R.id.btn_bottom_mobile_order)
         btnBottomSettings = findViewById<TextView?>(R.id.btn_bottom_settings)
@@ -7251,23 +7312,7 @@ class MainActivity : AppCompatActivity() {
         homeCardRegular = findViewById<TextView?>(R.id.home_card_regular)
         homeCardFavorite = findViewById<TextView?>(R.id.home_card_favorite)
         homeCardCategory = findViewById<TextView?>(R.id.home_card_category)
-        // 首页底部三卡(常唱/收藏/分类): 渐变底 + 右侧独立配图，替代整张被
-        // 拉伸变形的 webp 背景；配图尺寸随屏幕密度/紧凑模式自适应。
-        run {
-            val artSize = dp(if (compactUi) 34 else 44)
-            mapOf(
-                R.id.home_card_regular to R.drawable.home_art_regular,
-                R.id.home_card_favorite to R.drawable.home_art_favorite,
-                R.id.home_card_category to R.drawable.home_art_category,
-            ).forEach { (viewId, artRes) ->
-                findViewById<TextView?>(viewId)?.apply {
-                    val art = AppCompatResources.getDrawable(context, artRes)?.mutate() ?: return@apply
-                    art.setBounds(0, 0, artSize, artSize)
-                    setCompoundDrawablesRelative(null, null, art, null)
-                    compoundDrawablePadding = dp(6)
-                }
-            }
-        }
+        styleDeckCards(window.decorView)
         textPosterPage = findViewById<TextView?>(R.id.text_poster_page)
 
         // ===== 子页面外壳 =====
@@ -7309,6 +7354,7 @@ class MainActivity : AppCompatActivity() {
         if (homeCardCategory != null) homeCardCategory!!.setOnClickListener(View.OnClickListener { v: View? -> loadCategoryPlaylists() })
         val homePoster = findViewById<View?>(R.id.home_poster_container)
         homePosterView = homePoster
+        homePoster?.background = DeckArt(0)
         textPosterPage?.text = "1/${homeBanners.size}"
         main.removeCallbacks(homeBannerRunnable)
         main.postDelayed(homeBannerRunnable, 5000L)
@@ -7361,7 +7407,7 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.WHITE)
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.rgb(254, 78, 184), Color.rgb(87, 52, 230))
+                    intArrayOf(Color.rgb(30, 134, 114), Color.rgb(33, 74, 93))
                 ).apply { shape = GradientDrawable.OVAL; setStroke(dp(3), Color.argb(210, 255, 255, 255)) }
                 visibility = View.GONE
                 alpha = 0f
@@ -7497,6 +7543,7 @@ class MainActivity : AppCompatActivity() {
      * 首页 - 仿原版3列布局(视频+4卡片+新歌榜海报)
      */
     private fun showHomePage() {
+        findViewById<TextView>(R.id.deck_menu).text = "目录   ·   VIEW"
         if (!restoringFocusRoute) focusReturnStack.clear()
         browseRequestVersion++
         main.removeCallbacks(keyboardSearchRunnable)
@@ -7544,6 +7591,7 @@ class MainActivity : AppCompatActivity() {
         visibleSongs.clear()
         visibleSingers.clear()
         songList?.adapter = tvAdapter()
+        findViewById<TextView>(R.id.deck_menu).text = "目录  /  " + breadcrumb.substringAfterLast("/").trim().take(6)
         currentPage = breadcrumb
         if (homeLayout != null) homeLayout!!.setVisibility(View.GONE)
         clearHomeTopFocusNavigation()
@@ -7557,7 +7605,7 @@ class MainActivity : AppCompatActivity() {
         // logo/品牌名在子页面同样保留，作为顶栏最左侧的落点。
         textLogo?.visibility = View.VISIBLE
         topBrandName?.visibility = View.VISIBLE
-        btnTopSearch?.visibility = View.GONE
+        btnTopSearch?.visibility = View.VISIBLE
         // 控制按钮与首页一致靠右贴住 WiFi，弹性占位保留(左侧留给 logo/品牌名)。
         findViewById<View?>(R.id.top_bar_spacer)?.visibility = View.VISIBLE
         // 内容区已经让出顶栏高度，右列顶部那条 48dp 占位就多余了，
@@ -7728,7 +7776,7 @@ class MainActivity : AppCompatActivity() {
         }
         notice.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(151, 126, 255), Color.rgb(74, 39, 220))
+            intArrayOf(Color.rgb(46, 139, 125), Color.rgb(21, 76, 84))
         ).apply { shape = GradientDrawable.OVAL }
         updatePlaybackNoticeBounds()
         notice.visibility = View.VISIBLE
@@ -7750,7 +7798,7 @@ class MainActivity : AppCompatActivity() {
         notice.text = "${song.title}\n${song.singer.orEmpty()}"
         notice.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.rgb(163, 67, 225), Color.rgb(242, 48, 174), Color.argb(20, 242, 48, 174))
+            intArrayOf(Color.rgb(28, 134, 119), Color.rgb(17, 92, 95), Color.argb(20, 17, 92, 95))
         ).apply { cornerRadius = dp(3).toFloat() }
         updatePlaybackNoticeBounds()
         notice.visibility = View.VISIBLE
@@ -7780,6 +7828,11 @@ class MainActivity : AppCompatActivity() {
      * 真正变化时才写 View, 因此可以安全地由 `lyricTicker` 每 500ms 调用一次。
      */
     private fun refreshNowPlayingLabels() {
+        playerTouchOverlay?.let {
+            val idle = currentSong == null && player?.isPlaying != true && !isFullScreen
+            if (idle && it.background !is DeckIdle) it.background = DeckIdle()
+            if (!idle && it.background is DeckIdle) it.background = null
+        }
         val nowNext = nowNextText()
         val combined = nowNext.combined()
         if (fullScreenSongInfo?.text?.toString() != combined) fullScreenSongInfo?.text = combined
@@ -8020,7 +8073,7 @@ class MainActivity : AppCompatActivity() {
                 addView(label(
                     recommendationLabel,
                     12,
-                    if (historyCount > 0) Color.rgb(193, 193, 193) else Color.rgb(253, 51, 89),
+                    if (historyCount > 0) Color.rgb(193, 193, 193) else Color.rgb(103, 238, 193),
                 ).apply {
                     gravity = Gravity.CENTER
                     maxLines = 1
@@ -8212,7 +8265,7 @@ class MainActivity : AppCompatActivity() {
      * 更新 Tab 样式(选中/未选中)
      */
     private fun updateTabStyle(tab: TextView, selected: Boolean) {
-        val normalText = if (selected) Color.rgb(253, 51, 89) else Color.argb(180, 241, 241, 241)
+        val normalText = if (selected) Color.rgb(103, 238, 193) else Color.argb(180, 241, 241, 241)
         tab.setTextColor(ColorStateList(
             arrayOf(
                 intArrayOf(android.R.attr.state_focused),
@@ -8222,12 +8275,12 @@ class MainActivity : AppCompatActivity() {
             intArrayOf(Color.WHITE, Color.WHITE, normalText),
         ))
         val normal = GradientDrawable().apply {
-            setColor(if (selected) Color.argb(30, 253, 51, 89) else Color.TRANSPARENT)
+            setColor(if (selected) Color.argb(30, 103, 238, 193) else Color.TRANSPARENT)
             cornerRadius = dp(4).toFloat()
         }
         val focused = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(Color.rgb(232, 49, 111), Color.rgb(255, 154, 48)),
+            intArrayOf(Color.rgb(12, 103, 86), Color.rgb(11, 77, 74)),
         ).apply {
             cornerRadius = dp(4).toFloat()
             setStroke(dp(1), Color.argb(150, 255, 255, 255))
@@ -8452,16 +8505,15 @@ class MainActivity : AppCompatActivity() {
 
     /** 按榜单名挑专属主题图, 未命中回退默认奖杯。 */
     private fun rankIconRes(title: String): Int = when {
-        title.contains("劲歌") || title.contains("热舞") || title.contains("舞") -> R.drawable.img_rank_dance
-        title.contains("新歌") -> R.drawable.img_rank_new
-        title.contains("热歌") -> R.drawable.img_rank_hot
-        title.contains("飙升") -> R.drawable.img_rank_rise
-        title.contains("抖音") -> R.drawable.img_rank_douyin
-        title.contains("内地") || title.contains("大陆") -> R.drawable.img_rank_mainland
-        title.contains("香港") || title.contains("粤语") -> R.drawable.img_rank_hk
-        title.contains("台湾") || title.contains("闽南") -> R.drawable.img_rank_tw
-        title.contains("流行") || title.contains("指数") -> R.drawable.img_rank_trend
-        else -> R.drawable.ic_default_rank_avatar
+        title.contains("舞") -> R.drawable.deck_sound
+        title.contains("新歌") -> R.drawable.deck_ctrl_orderlist
+        title.contains("热歌") -> R.drawable.deck_favorite
+        title.contains("飙升") -> R.drawable.deck_top
+        title.contains("抖音") -> R.drawable.deck_ctrl_music_accomp
+        title.contains("内地") -> R.drawable.deck_ctrl_music_origin
+        title.contains("香港") -> R.drawable.deck_play
+        title.contains("台湾") -> R.drawable.deck_ctrl_replay
+        else -> R.drawable.deck_ctrl_volume
     }
 
     private fun updateRankCategoryGrid() {
@@ -8480,7 +8532,7 @@ class MainActivity : AppCompatActivity() {
             rowH > 0 -> dp(24)
             else -> dp(if (compactUi) 30 else 42)
         }
-        val labelSp = if (iconSize >= dp(42)) 14f else 12f
+        val labelSp = if (iconSize >= dp(42)) 16f else 13f
         currentCategories.take(9).forEachIndexed { index, title ->
             val tile = TextView(this).apply {
                 text = title
@@ -8490,11 +8542,15 @@ class MainActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 setBackgroundResource(
-                    if (index == currentCategoryIndex) R.drawable.ott_bg_rank_item_selected
-                    else R.drawable.ott_bg_rank_item_not_selected
+                    if (index == currentCategoryIndex) R.drawable.bg_btn_top_action
+                    else R.drawable.bg_deck_card
                 )
+                if (index == currentCategoryIndex) {
+                    text = "•  $title"
+                    setTextColor(GOLD)
+                }
                 val icon = AppCompatResources.getDrawable(context, rankIconRes(title))?.mutate()
-                icon?.setBounds(0, 0, iconSize, iconSize)
+                icon?.setBounds(0, 0, minOf(iconSize,dp(30)), minOf(iconSize,dp(30)))
                 setCompoundDrawables(null, icon, null, null)
                 compoundDrawablePadding = dp(1)
                 setOnClickListener {
@@ -9134,16 +9190,16 @@ class MainActivity : AppCompatActivity() {
         browsePagination?.visibility = View.GONE
 
         val entries = listOf(
-            SettingsEntry(R.drawable.ott_ic_data_setting, "数据设置", "数据库、歌曲下载、歌曲文件相关设置") { showSettingsSection(1) },
-            SettingsEntry(R.drawable.ott_ic_play, "播放设置", "播放器、视频窗口相关设置") { showSettingsSection(2) },
-            SettingsEntry(R.drawable.ott_ic_sound, "声音设置") { showSoundSettingsDialog() },
+            SettingsEntry(R.drawable.deck_data_setting, "数据设置", "数据库、歌曲下载、歌曲文件相关设置") { showSettingsSection(1) },
+            SettingsEntry(R.drawable.deck_play, "播放设置", "播放器、视频窗口相关设置") { showSettingsSection(2) },
+            SettingsEntry(R.drawable.deck_sound, "声音设置") { showSoundSettingsDialog() },
             SettingsEntry(
-                R.drawable.ott_ic_data_upgrade,
+                R.drawable.deck_data_upgrade,
                 "应用更新",
                 "当前版本 ${BuildConfig.VERSION_NAME}，更新来源：Gitea Release",
                 "检查更新",
             ) { checkAppUpdate(true) },
-            SettingsEntry(R.drawable.ott_ic_about_us, "关于", actionText = "查看") { showAboutDialog() },
+            SettingsEntry(R.drawable.deck_about_us, "关于", actionText = "查看") { showAboutDialog() },
         )
         activeSettingsEntries = entries
         songList!!.setDivider(ColorDrawable(Color.TRANSPARENT))
@@ -9171,13 +9227,13 @@ class MainActivity : AppCompatActivity() {
         browsePagination?.visibility = View.GONE
         val entries = when (section) {
             0 -> listOf(
-                SettingsEntry(R.drawable.ott_ic_wifi_setting, "无线网络") {
+                SettingsEntry(R.drawable.deck_wifi_setting, "无线网络") {
                     runCatching { startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) }
                 },
             )
             1 -> listOf(
                 SettingsEntry(
-                    R.drawable.ott_ic_data_upgrade,
+                    R.drawable.deck_data_upgrade,
                     "曲库",
                     "统计中…",
                     "更新",
@@ -9185,24 +9241,24 @@ class MainActivity : AppCompatActivity() {
                     // 手动强制检查更新(绕过 30 天时效; 仅当服务器版本更新时才下载)
                     forceDatabaseSync()
                 },
-                SettingsEntry(R.drawable.ott_ic_data_setting, "U盘加歌", "扫描U盘内按规定命名的歌曲文件，并添加到曲库中", "立即加歌") { toast("未检测到U盘") },
-                SettingsEntry(R.drawable.ott_ic_setting_storage_space, "预留存储空间", "当前 ${String.format(Locale.ROOT, "%.1f", reserveStorageGb)} GB") { showReserveStorageDialog() },
-                SettingsEntry(R.drawable.ott_ic_data_reset, "自动删歌", "当剩余存储空间低于预留空间时，自动删除最久未使用的歌曲", action = {
+                SettingsEntry(R.drawable.deck_data_setting, "U盘加歌", "扫描U盘内按规定命名的歌曲文件，并添加到曲库中", "立即加歌") { toast("未检测到U盘") },
+                SettingsEntry(R.drawable.deck_setting_storage_space, "预留存储空间", "当前 ${String.format(Locale.ROOT, "%.1f", reserveStorageGb)} GB") { showReserveStorageDialog() },
+                SettingsEntry(R.drawable.deck_data_reset, "自动删歌", "当剩余存储空间低于预留空间时，自动删除最久未使用的歌曲", action = {
                     autoDeleteSongs = !autoDeleteSongs
                     saveState()
                     if (autoDeleteSongs) enforceStorageReserve(showResult = true)
                 }, checked = autoDeleteSongs),
-                SettingsEntry(R.drawable.ott_ic_data_upgrade, "重置数据库", "删除本地数据库并重新下载", "重置") { confirmResetDatabase() },
-                SettingsEntry(R.drawable.ott_ic_setting_storage_space, "硬盘读写权限") { toast(storageStatusText()) },
+                SettingsEntry(R.drawable.deck_data_upgrade, "重置数据库", "删除本地数据库并重新下载", "重置") { confirmResetDatabase() },
+                SettingsEntry(R.drawable.deck_setting_storage_space, "硬盘读写权限") { toast(storageStatusText()) },
             )
             2 -> listOf(
-                SettingsEntry(R.drawable.ott_ic_download_setting, "开机清空下载列表", "开机时删除本地已下载歌曲并清理数据库状态", action = { clearDownloadsOnBoot = !clearDownloadsOnBoot; saveState() }, checked = clearDownloadsOnBoot),
-                SettingsEntry(R.drawable.ott_ic_tv_display_mode, "自动全屏", "设置多久未操作后自动进入全屏", "设置间隔") { showAutoFullscreenDialog() },
-                SettingsEntry(R.drawable.ott_ic_play, "音画同步") { showAudioSyncDialog() },
-                SettingsEntry(R.drawable.ott_ic_marquee_setting, "歌曲片头字幕", action = { songTitleSubtitleEnabled = !songTitleSubtitleEnabled; saveState() }, checked = songTitleSubtitleEnabled),
+                SettingsEntry(R.drawable.deck_download_setting, "开机清空下载列表", "开机时删除本地已下载歌曲并清理数据库状态", action = { clearDownloadsOnBoot = !clearDownloadsOnBoot; saveState() }, checked = clearDownloadsOnBoot),
+                SettingsEntry(R.drawable.deck_tv_display_mode, "自动全屏", "设置多久未操作后自动进入全屏", "设置间隔") { showAutoFullscreenDialog() },
+                SettingsEntry(R.drawable.deck_play, "音画同步") { showAudioSyncDialog() },
+                SettingsEntry(R.drawable.deck_marquee_setting, "歌曲片头字幕", action = { songTitleSubtitleEnabled = !songTitleSubtitleEnabled; saveState() }, checked = songTitleSubtitleEnabled),
             )
             3 -> listOf(
-                SettingsEntry(R.drawable.ott_ic_sound, "声音设置") { showSoundSettingsDialog() },
+                SettingsEntry(R.drawable.deck_sound, "声音设置") { showSoundSettingsDialog() },
             )
             else -> emptyList()
         }
@@ -9492,7 +9548,7 @@ class MainActivity : AppCompatActivity() {
         if (databaseLoadingOverlay == null) {
             val root = findViewById<FrameLayout>(R.id.layout_root)
             val overlay = FrameLayout(this).apply {
-                setBackgroundColor(Color.rgb(24, 17, 45))
+                setBackgroundColor(Color.rgb(10, 24, 32))
                 isClickable = true
                 isFocusable = true
                 UiCompat.setElevation(this, dp(30).toFloat())
@@ -9503,7 +9559,7 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 addView(ImageView(this@MainActivity).apply {
-                    setImageResource(R.drawable.ktv_logo)
+                    setImageResource(R.drawable.deck_logo)
                     scaleType = ImageView.ScaleType.CENTER_INSIDE
                 }, LinearLayout.LayoutParams(dp(112), dp(112)))
                 addView(
@@ -9534,13 +9590,13 @@ class MainActivity : AppCompatActivity() {
                     text = "重试"
                     textSize = 19f
                     gravity = Gravity.CENTER
-                    setTextColor(Color.rgb(45, 20, 65))
+                    setTextColor(Color.WHITE)
                     isClickable = true
                     isFocusable = true
                     visibility = View.GONE
                     background = GradientDrawable().apply {
                         cornerRadius = dp(12).toFloat()
-                        setColor(Color.rgb(255, 204, 92))
+                        setColor(Color.rgb(32, 106, 93))
                     }
                 }
                 addView(databaseRetryButton, LinearLayout.LayoutParams(dp(180), dp(54)).apply {
@@ -9928,8 +9984,8 @@ class MainActivity : AppCompatActivity() {
             cat.setClickable(true)
             // 设置选中状态
             if (i == currentCategoryIndex) {
-                cat.setTextColor(Color.rgb(253, 51, 89))
-                cat.setBackgroundColor(Color.argb(30, 253, 51, 89))
+                cat.setTextColor(Color.rgb(103, 238, 193))
+                cat.setBackgroundColor(Color.argb(30, 103, 238, 193))
             } else {
                 cat.setTextColor(Color.argb(200, 241, 241, 241))
                 cat.setBackgroundColor(Color.TRANSPARENT)
@@ -10098,17 +10154,20 @@ class MainActivity : AppCompatActivity() {
         synchronized(browseRequestsInFlight) {
             if (!browseRequestsInFlight.add(key)) return
         }
-        io.execute(Runnable {
+        try { io.execute(Runnable {
             try {
                 val result = queryBrowsePage(key)
                 synchronized(browsePageCache) { browsePageCache[key] = result }
                 val displayVersion = synchronized(browseDisplayRequests) { browseDisplayRequests.remove(key) }
                 if (displayVersion != null) main.post { applyBrowsePage(key, result, displayVersion) }
-                prefetchBrowseNeighbors(key, result.total)
+                if (displayVersion != null && !io.isShutdown) prefetchBrowseNeighbors(key, result.total)
             } finally {
                 synchronized(browseRequestsInFlight) { browseRequestsInFlight.remove(key) }
             }
-        })
+        }) } catch (e: java.util.concurrent.RejectedExecutionException) {
+            if (!io.isShutdown) throw e
+            synchronized(browseRequestsInFlight) { browseRequestsInFlight.remove(key) }
+        }
     }
 
     private fun queryBrowsePage(key: BrowseCacheKey): BrowsePageResult {
@@ -10274,7 +10333,33 @@ class MainActivity : AppCompatActivity() {
         }
         if (visibleSongs.isEmpty()) {
             modernSongAdapter = null
-            list.adapter = tvAdapter().apply { add("暂无歌曲") }
+            list.adapter = object : android.widget.BaseAdapter() {
+                override fun getCount() = 1
+                override fun getItem(position:Int) = "empty"
+                override fun getItemId(position:Int) = 0L
+                override fun getView(position:Int, recycled:View?, parent:ViewGroup):View {
+                    val panel = LinearLayout(this@MainActivity).apply {
+                        gravity = Gravity.CENTER
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = android.widget.AbsListView.LayoutParams(-1, dp(350))
+                    }
+                    val msg=when(browseMode){
+                        "ordered" -> "还没有点歌"
+                        "sang" -> "还没有演唱记录"
+                        "favorites" -> "收藏夹还是空的"
+                        "downloads" -> "暂无下载任务"
+                        else -> "没有找到歌曲"
+                    }
+                    panel.addView(label(msg,24,Color.WHITE))
+                    panel.addView(label("去快搜   X",17,GOLD).apply {
+                        gravity=Gravity.CENTER
+                        isFocusable=true
+                        setBackgroundResource(R.drawable.bg_deck_card)
+                        setOnClickListener {showQuickSearchPage()}
+                    },LinearLayout.LayoutParams(dp(165),dp(54)).apply {topMargin=dp(24)})
+                    return panel
+                }
+            }
             return
         }
         list.dividerHeight = 0
@@ -10797,7 +10882,150 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** A transient command deck. Dismissing it restores the exact underlying list and focus. */
+    private fun openDeckMenu() {
+        if (homePosterView == null || isFinishing || isFullScreen) return
+        val sheet = android.app.Dialog(this)
+        sheet.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val surface = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundResource(R.drawable.bg_tuning_dialog)
+            setPadding(dp(20),dp(20),dp(20),dp(20))
+        }
+        val contextPane = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18),dp(20),dp(18),dp(20))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(19,87,81),Color.rgb(10,30,43))).apply { cornerRadius = dp(16).toFloat() }
+        }
+        surface.addView(contextPane,LinearLayout.LayoutParams(dp(252),-1))
+        fun caption(value:String, size:Int, color:Int) = TextView(this).apply {
+            text = value
+            textSize = size.toFloat()
+            setTextColor(color)
+            gravity = Gravity.CENTER_VERTICAL
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val mint = Color.rgb(123,248,206)
+        contextPane.addView(caption("麦动   /   DECK",16,mint))
+        contextPane.addView(caption(currentPage.substringAfterLast("/").trim().ifBlank { "首页" },31,Color.WHITE).apply {
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+        },LinearLayout.LayoutParams(-1,dp(82)))
+        contextPane.addView(View(this),LinearLayout.LayoutParams(-1,0,1f))
+        contextPane.addView(caption("当前歌曲",14,mint))
+        contextPane.addView(caption(currentSong?.title ?: "还没有点歌",22,Color.WHITE),LinearLayout.LayoutParams(-1,dp(66)))
+        contextPane.addView(caption(currentSong?.singer.orEmpty(),16,Color.LTGRAY))
+        contextPane.addView(caption("A  进入      B  收起",15,mint),LinearLayout.LayoutParams(-1,dp(64)))
+        val groups = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        surface.addView(groups,LinearLayout.LayoutParams(0,-1,1f).apply { marginStart=dp(18) })
+        var first:View?=null
+        fun group(title:String, vararg commands:Pair<String,()->Unit>) {
+            groups.addView(caption("  $title",15,mint),LinearLayout.LayoutParams(-1,dp(34)))
+            val row=LinearLayout(this)
+            groups.addView(row,LinearLayout.LayoutParams(-1,0,1f))
+            for ((name,invoke) in commands) {
+                val action=caption(name,19,Color.WHITE).apply {
+                    gravity=Gravity.CENTER
+                    isFocusable=true
+                    setBackgroundResource(R.drawable.bg_deck_card)
+                    setOnClickListener { sheet.dismiss(); main.post { if (!isDestroyed) invoke() } }
+                    setOnFocusChangeListener { v, active ->
+                        v.animate().translationY(if(active) -dp(3).toFloat() else 0f).setDuration(140).start()
+                    }
+                }
+                if (first==null) first=action
+                row.addView(action,LinearLayout.LayoutParams(0,-1,1f).apply {setMargins(dp(4),dp(4),dp(4),dp(4))})
+            }
+        }
+        group("01    发现音乐", "快搜" to {showQuickSearchPage()}, "排行榜" to {loadHotSongs()}, "歌星" to {loadSingers()}, "分类" to {loadCategoryPlaylists()})
+        group("02    我的音乐", "已点 · ${orderQueue?.size ?: 0}" to {showOrderListPage()}, "收藏" to {loadFavorites()}, "常唱" to {loadSangHistory()}, "本地" to {showLocalPage()})
+        group("03    点歌台", "首页" to {showHomePage()}, "手机点歌" to {showMobileRemoteDialog()}, "调音" to {btnTopTone?.performClick();Unit}, "设置" to {showSettingsPage()})
+        sheet.setContentView(surface)
+        sheet.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        sheet.setOnKeyListener { _, code, event ->
+            when(code) {
+                KeyEvent.KEYCODE_BUTTON_B,KeyEvent.KEYCODE_ESCAPE -> {
+                    if(event.action==KeyEvent.ACTION_UP) sheet.dismiss()
+                    true
+                }
+                KeyEvent.KEYCODE_BUTTON_A -> {
+                    if(event.action==KeyEvent.ACTION_UP) sheet.currentFocus?.performClick()
+                    true
+                }
+                else -> false
+            }
+        }
+        sheet.show()
+        sheet.window?.setLayout(minOf(dp(934),(resources.displayMetrics.widthPixels*.94f).toInt()),dp(422))
+        sheet.window?.setDimAmount(.68f)
+        surface.alpha=0f
+        surface.translationY=dp(24).toFloat()
+        surface.animate().alpha(1f).translationY(0f).setDuration(180).start()
+        first?.requestFocusFromTouch()
+    }
+
+    private var deckDirection = 0
+    private var deckRepeat = 0L
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)) {
+            fun axis(hat: Int, stick: Int): Float {
+                val h = event.getAxisValue(hat)
+                return if (h != 0f) h else event.getAxisValue(stick)
+            }
+            val x = axis(15, 0)
+            val y = axis(16, 1)
+            val code = when {
+                maxOf(kotlin.math.abs(x), kotlin.math.abs(y)) < .55f -> 0
+                kotlin.math.abs(x) > kotlin.math.abs(y) -> if (x < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                else -> if (y < 0) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN
+            }
+            val now = android.os.SystemClock.uptimeMillis()
+            if (code != 0 && (code != deckDirection || now >= deckRepeat)) {
+                deckRepeat = now + if (code == deckDirection) 160L else 400L
+                dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+            }
+            deckDirection = code
+            return true
+        }
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!isFullScreen && homePosterView != null) {
+            val code = event.keyCode
+            val menu = code == KeyEvent.KEYCODE_BUTTON_SELECT || code == KeyEvent.KEYCODE_F2
+            val pages = btnNextPage?.isShown == true &&
+                (code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1 ||
+                 code == KeyEvent.KEYCODE_PAGE_UP || code == KeyEvent.KEYCODE_PAGE_DOWN)
+            if (menu || pages) {
+                if ((if (menu) event.action == KeyEvent.ACTION_UP else event.action == KeyEvent.ACTION_DOWN) && event.repeatCount == 0) {
+                    when {
+                        menu -> openDeckMenu()
+                        code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_PAGE_UP -> prevPage()
+                        else -> nextPage()
+                    }
+                }
+                return true
+            }
+        }
+        val mapped = when (event.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_DPAD_CENTER
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_ESCAPE -> KeyEvent.KEYCODE_BACK
+            KeyEvent.KEYCODE_BUTTON_START -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_F3, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_F4 -> {
+                if (!isFullScreen && homePosterView != null && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    if (event.keyCode == KeyEvent.KEYCODE_BUTTON_X || event.keyCode == KeyEvent.KEYCODE_F3)
+                        showQuickSearchPage() else showOrderListPage()
+                }
+                return true
+            }
+            else -> 0
+        }
+        if (mapped != 0) return dispatchKeyEvent(KeyEvent(event.downTime, event.eventTime,
+            event.action, mapped, event.repeatCount, event.metaState, event.deviceId,
+            event.scanCode, event.flags, event.source))
         if (event.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(event)
         focusRestoreSerial++
         val code = event.getKeyCode()
@@ -11205,10 +11433,10 @@ class MainActivity : AppCompatActivity() {
         private val FOCUS = Color.rgb(39, 204, 164)
 
         /** 金色:标题与高亮(原版 color_yellow_3 #FFE363 系)  */
-        private val GOLD = Color.rgb(245, 190, 89)
+        private val GOLD = Color.rgb(109, 244, 203)
 
         /** 强调红:选中态/激活态(原版 color_red #FD3359)  */
-        private val ACCENT_RED = Color.rgb(253, 51, 89)
+        private val ACCENT_RED = Color.rgb(103, 238, 193)
 
         /** 文本白:主文本色(原版 color_white_3 #F1F1F1)  */
         private val TEXT_WHITE = Color.rgb(241, 241, 241)
@@ -11217,7 +11445,7 @@ class MainActivity : AppCompatActivity() {
         private val TEXT_DIM = Color.argb(180, 241, 241, 241)
 
         /** 导航选中背景:半透明红  */
-        private val NAV_SELECTED = Color.argb(50, 253, 51, 89)
+        private val NAV_SELECTED = Color.argb(50, 103, 238, 193)
 
         /** 分割线颜色  */
         private val DIVIDER = Color.argb(80, 241, 241, 241)
