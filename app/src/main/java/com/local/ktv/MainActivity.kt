@@ -9131,6 +9131,8 @@ class MainActivity : AppCompatActivity() {
         browseMode = "ordered"
         browseParam = ""
         browsePage = 0
+        browseTotalPages = 1
+        browsePagination?.visibility = View.GONE
         // 直接更新歌曲列表
         visibleSongs.clear()
         visibleSongs.addAll(orderQueue)
@@ -10356,12 +10358,32 @@ class MainActivity : AppCompatActivity() {
             key.param != browseParam.orEmpty() || key.page != browsePage ||
             key.language != searchLanguage || key.searchQuery != activeSearchQuery
         ) return
+        val chartList = songList?.takeIf { key.mode == "rank" && it.hasFocus() }
+        val oldRow = chartList?.let { list ->
+            (0 until list.childCount).firstOrNull { list.getChildAt(it).hasFocus() } ?: 0
+        } ?: 0
+        val focusSerial = focusRestoreSerial
         browseTotalCount = result.total
         browseTotalPages = (result.total + key.pageSize - 1) / key.pageSize
         visibleSongs.clear()
         visibleSongs.addAll(result.songs)
         renderSongList()
         updatePageInfo()
+        if (chartList != null && result.songs.isNotEmpty()) {
+            val index = oldRow.coerceAtMost(result.songs.lastIndex)
+            val adapter = chartList.adapter
+            chartList.setSelection(index)
+            chartList.postOnAnimation {
+                if (chartList.adapter === adapter && chartRail != null && !isFullScreen &&
+                    focusSerial == focusRestoreSerial && requestVersion == browseRequestVersion) {
+                    chartList.postOnAnimation {
+                        if (chartList.adapter === adapter && chartRail != null && !isFullScreen &&
+                            focusSerial == focusRestoreSerial && requestVersion == browseRequestVersion)
+                            chartList.getChildAt(index - chartList.firstVisiblePosition)?.requestFocus()
+                    }
+                }
+            }
+        }
     }
 
     private fun prefetchBrowseNeighbors(key: BrowseCacheKey, total: Int) {
@@ -10518,7 +10540,7 @@ class MainActivity : AppCompatActivity() {
                 },
                 onPauseResume = { song -> toggleDownloadPause(song) },
             ),
-            initialRowHeightPx = 0,
+            initialRowHeightPx = if (mode=="rank" && list.height>dp(320)) (list.height - 5*list.dividerHeight)/6 else 0,
             rowsPerPage = rowsPerPage,
         ).also {
             modernSongAdapter = it
@@ -11125,6 +11147,10 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!isFullScreen && homePosterView != null) {
             val code = event.keyCode
+            if (chartRail != null && songList?.hasFocus() == true && code == KeyEvent.KEYCODE_DPAD_LEFT) {
+                if (event.action == KeyEvent.ACTION_DOWN) chartRail?.getChildAt(currentCategoryIndex+1)?.requestFocus()
+                return true
+            }
             val menu = code == KeyEvent.KEYCODE_BUTTON_SELECT || code == KeyEvent.KEYCODE_F2
             val pages = btnNextPage?.isShown == true &&
                 (code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1 ||

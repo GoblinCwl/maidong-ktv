@@ -67,8 +67,6 @@ class QuickSearchAdapter(
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             SingerAvatarLoader.load(this, singer.getOrNull(5), R.drawable.ic_singer_placeholder)
             scaleType = ImageView.ScaleType.CENTER_CROP
-            // Android 4.4 不支持 outline 圆形裁剪, UiCompat 内部按版本跳过(退化为方形头像)。
-            UiCompat.applyCircleOutline(this)
         }, LinearLayout.LayoutParams(dp(108), dp(108)).apply { topMargin = dp(5) })
         addView(TextView(context).apply {
             text = name

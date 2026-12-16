@@ -55,8 +55,6 @@ class SingerGridAdapter(
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 SingerAvatarLoader.load(this, singer.getOrNull(5), R.drawable.ic_singer_placeholder)
-                // Android 4.4 不支持 outline 圆形裁剪, UiCompat 内部按版本跳过(退化为方形头像)。
-                UiCompat.applyCircleOutline(this)
             }
             addView(avatar, LinearLayout.LayoutParams(dp(88), dp(88)).apply { topMargin = dp(21) })
 
