@@ -4,7 +4,24 @@
 
 [Steam 图包与制作源文件](artwork/steam/README.md) · [项目许可](LICENSE)
 
-![麦动 Deck 竖版、横版、图标、标志和背景](artwork/steam/preview.png)
+## 实机截图
+
+以下画面截自 Steam Deck 上的 Waydroid，点击图片可查看原图。
+
+| 首页 · 常用入口与轮播专题 | 排行榜 · 手柄选中歌曲 |
+| --- | --- |
+| [![点歌首页](docs/screenshots/home.png)](docs/screenshots/home.png) | [![飙升榜与手柄焦点](docs/screenshots/charts.png)](docs/screenshots/charts.png) |
+| **快搜 · 歌名和歌手首字母** | **猜你喜欢 · 单曲或整组点歌** |
+| [![ABC 点歌键盘](docs/screenshots/search.png)](docs/screenshots/search.png) | [![猜你喜欢](docs/screenshots/recommendations.png)](docs/screenshots/recommendations.png) |
+| **戏曲 · 按剧种浏览** | **广场舞 · 边播边点** |
+| [![戏曲剧种选择](docs/screenshots/opera.png)](docs/screenshots/opera.png) | [![广场舞歌单和播放小窗](docs/screenshots/dance.png)](docs/screenshots/dance.png) |
+
+<details>
+<summary>展开查看 Steam 封面、背景、图标和透明 Logo</summary>
+
+[![麦动 Deck 整套 Steam 图包](artwork/steam/preview.png)](artwork/steam/README.md)
+
+</details>
 
 ## Steam Deck 版
 
