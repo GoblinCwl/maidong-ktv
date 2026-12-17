@@ -1,33 +1,17 @@
-# 麦动 Deck 1.6.5 · Steam Deck 测试版
+# 麦动 Deck 1.6.6 · Steam Deck 测试版
 
 原作者 [杨家三郎](https://gitee.com/yangyachao-X/maidong-ktv)。基于 [麦动 KTV 1.5.10](https://github.com/ktv668899/maidong-ktv/tree/v1.5.10) 修改。沿用原项目许可和免费非商用限制。以下为本分支说明，后附原项目资料。
 
 [Steam 图包与制作源文件](artwork/steam/README.md) · [项目许可](LICENSE)
 
-## 实机截图
-
-以下画面截自 Steam Deck 上的 Waydroid，点击图片可查看原图。
-
-| 首页 · 常用入口与轮播专题 | 排行榜 · 手柄选中歌曲 |
-| --- | --- |
-| [![点歌首页](docs/screenshots/home.png)](docs/screenshots/home.png) | [![飙升榜与手柄焦点](docs/screenshots/charts.png)](docs/screenshots/charts.png) |
-| **快搜 · 歌名和歌手首字母** | **猜你喜欢 · 单曲或整组点歌** |
-| [![ABC 点歌键盘](docs/screenshots/search.png)](docs/screenshots/search.png) | [![猜你喜欢](docs/screenshots/recommendations.png)](docs/screenshots/recommendations.png) |
-| **戏曲 · 按剧种浏览** | **广场舞 · 边播边点** |
-| [![戏曲剧种选择](docs/screenshots/opera.png)](docs/screenshots/opera.png) | [![广场舞歌单和播放小窗](docs/screenshots/dance.png)](docs/screenshots/dance.png) |
-
-<details>
-<summary>展开查看 Steam 封面、背景、图标和透明 Logo</summary>
-
-[![麦动 Deck 整套 Steam 图包](artwork/steam/preview.png)](artwork/steam/README.md)
-
-</details>
+![麦动 Deck 1.6.6 游戏模式首页](docs/screenshots/home.png)
 
 ## Steam Deck 版
 
 - 包名 `com.local.ktv.deck`，独立目录 `MaidongDeck`。可与原版共存，首次运行按照提示授权、同步。原版的收藏及下载不自动迁移。后续升级请使用同一签名的 Deck 版 APK。
 - 横屏按 1280×720 逻辑尺寸缩放，兼顾 1280×800、1920×1080、2560×1440、3840×2160。实际清晰度取决于 Waydroid 输出和投屏设备。
-- 方向键或左摇杆移动，A 确认，B 返回，X 快搜，Y 已点，Start 播放或暂停。若 Waydroid 只收到键盘事件，可在 Steam 输入中将这些键依次映射为方向键、Enter、Esc、F3、F4、空格。系统弹窗由 Android 处理。
+- Steam 中为麦动选择「带摇杆的游戏手柄」布局。使用 [SteamOS 启动脚本和按键转换程序](tools/steamos/) 时，十字键或左摇杆移动，A 确认，B 返回，X 快搜，Y 已点，View 打开目录，Start 播放或暂停，LB/RB 翻页。
+- 按键转换只在麦动窗口获得焦点时生效。单独安装 APK 不会安装 SteamOS 端组件。
 - 目录中的「专题」直达戏曲和广场舞。播放时右上角显示二维码，点击可放大。调音时用方向键选滑杆，A 进入调节，左右增减，再按 A 完成。
 - View（F2）打开或收起目录，B 也可退出。分页列表用 LB / RB（PageUp / PageDown）翻页。歌曲卡片上按右摇杆 R3（F5）、长按或点击省略号，可打开歌曲操作。全屏播放器保留原遥控逻辑。
 - 使用 JDK 17、Android SDK 35、Gradle 8.13 执行 `gradle :app:assembleDebug`。
@@ -49,10 +33,6 @@
 重新检测通过后，点开启并授权录音。最多支持四部手机同时接入，音频经局域网 WebRTC 直达 SteamOS 默认输出，使用独立音量、静音和停止按钮，不录制音频。先降低音量，远离扬声器，避免啸叫。网络隔离、UDP 限制或不信任用户证书的浏览器可能导致不可用。关闭后应用继续保留普通点歌。
 
 ---
-
-<p align="center">
-  <img src="app/src/main/res/drawable-nodpi/ktv_logo.png" width="140" alt="麦动 KTV Logo">
-</p>
 
 <h1 align="center">麦动 KTV</h1>
 

@@ -1,0 +1,9 @@
+--- Android_Waydroid_Cage.sh
++++ Android_Waydroid_Cage.sh
+@@ -39,3 +39,5 @@
+ # Check if non Steam shortcut has the game / app as the launch option
+-if [ -z "$APP" ]
++if [[ "$APP" == com.local.ktv.deck ]]; then
++    cage -- env DECK_HOST_DISPLAY="$DISPLAY" RESOLUTION="$(xdpyinfo | awk '/dimensions/{print $2; exit}')" "$HOME/Android_Waydroid/launch-deck.sh"
++elif [ -z "$APP" ]
+ then

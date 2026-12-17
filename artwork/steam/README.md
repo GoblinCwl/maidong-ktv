@@ -14,7 +14,7 @@
 
 ## 重新生成
 
-[source/master.png](source/master.png) 是为本分支生成的麦克风与黑胶唱片底图。排版与图标由 [render.py](source/render.py) 绘制。安装 Python 3、librsvg 的 rsvg-convert、Noto Sans CJK SC 和 DejaVu Sans 后，在仓库根目录运行下列命令即可覆盖生成本目录的六张 PNG。
+封面、声波线条和标志均由 [render.py](source/render.py) 生成。安装 Python 3、librsvg 的 rsvg-convert、Noto Sans CJK SC 和 DejaVu Sans 后，在仓库根目录运行下列命令即可覆盖生成本目录的六张 PNG。
 
 ```sh
 python3 artwork/steam/source/render.py

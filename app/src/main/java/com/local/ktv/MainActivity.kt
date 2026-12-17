@@ -1963,6 +1963,7 @@ class MainActivity : AppCompatActivity() {
         setOnDismissListener {
             if (currentPage == sourcePage) restoreFocusBookmark(sourceFocus, sourceView)
         }
+        installSteamKeys(this)
         show()
         return this
     }
@@ -2099,6 +2100,7 @@ class MainActivity : AppCompatActivity() {
                 if (menu.childCount > 0) menu.getChildAt(0)?.requestFocus()
             }
         }
+        installSteamKeys(dialog)
         dialog.show()
     }
 
@@ -2999,6 +3001,7 @@ class MainActivity : AppCompatActivity() {
             }
             volumeBar.requestFocusFromTouch()
         }
+        installSteamKeys(dialog)
         dialog.show()
     }
 
@@ -3435,6 +3438,7 @@ class MainActivity : AppCompatActivity() {
             override fun onViewAttachedToWindow(v: View) {}
             override fun onViewDetachedFromWindow(v: View) { mobileDialogUpdate = null }
         })
+        installSteamKeys(dialog)
         dialog.show()
     }
 
@@ -3448,27 +3452,20 @@ class MainActivity : AppCompatActivity() {
         main.postDelayed({ showMobileRemoteDialog() }, 180)
     }
 
-    private fun songCode(url: String, side: Int, caption: Boolean): LinearLayout {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xff101920.toInt())
-            UiCompat.setElevation(this, dp(12).toFloat())
-            setOnClickListener { showMobileRemoteDialog() }
-            isFocusable = false
-            tag = url to side
-        }
-        box.addView(ImageView(this).apply {
-            contentDescription = "放大手机点歌二维码"
-            setImageBitmap(qrBitmap(url, side))
-        }, LinearLayout.LayoutParams(side, side))
-        if (caption) box.addView(TextView(this).apply {
-            text = "扫码点歌"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(GOLD)
-        }, LinearLayout.LayoutParams(side, dp(24)))
-        TvFocusStyler.suppressFill(box)
-        return box
+    // Keep a four-module quiet zone without extra padding from fractional scaling.
+    private fun overlayQrSize(url: String, limit: Int): Int {
+        val grid = QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 1, 1).width
+        return grid * (limit / grid).coerceAtLeast(1)
+    }
+
+    private fun songCode(url: String, side: Int): ImageView = ImageView(this).apply {
+        contentDescription = "放大手机点歌二维码"
+        setOnClickListener { showMobileRemoteDialog() }
+        isFocusable = false
+        tag = url to side
+        scaleType = ImageView.ScaleType.CENTER
+        setImageBitmap(qrBitmap(url, side))
+        TvFocusStyler.suppressFill(this)
     }
 
     private fun updateMobileQrOverlay() {
@@ -3480,7 +3477,7 @@ class MainActivity : AppCompatActivity() {
             mobileQrOverlay?.visibility = View.GONE
             return
         }
-        val side = minOf(dp(90), (bounds.height * .28f).toInt().coerceAtLeast(dp(50)))
+        val side = overlayQrSize(url, minOf(dp(90), (bounds.height * .28f).toInt().coerceAtLeast(dp(50))).coerceAtLeast(82))
         val x = bounds.leftMargin + bounds.width - side - dp(8)
         val y = bounds.topMargin + dp(8)
         val old = mobileQrOverlay
@@ -3495,7 +3492,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         old?.let { root.removeView(it) }
-        val box = songCode(url, side, false)
+        val box = songCode(url, side)
         root.addView(box, FrameLayout.LayoutParams(side, side).apply { leftMargin = x; topMargin = y })
         mobileQrOverlay = box
     }
@@ -3507,11 +3504,11 @@ class MainActivity : AppCompatActivity() {
         if (!isFullScreen) return
         val url = remoteUrl()
         if (url.isBlank()) return
-        val side = minOf(dp(112), (resources.displayMetrics.heightPixels * .17f).toInt())
-        val box = songCode(url, side, true)
-        container.addView(box, FrameLayout.LayoutParams(side, -2, Gravity.END or Gravity.TOP).apply {
-            topMargin = dp(16)
-            rightMargin = dp(20)
+        val side = overlayQrSize(url, (resources.displayMetrics.heightPixels * .13f).toInt().coerceIn(90, 205))
+        val box = songCode(url, side)
+        container.addView(box, FrameLayout.LayoutParams(side, side, Gravity.END or Gravity.TOP).apply {
+            topMargin = dp(12)
+            rightMargin = dp(12)
         })
         fullScreenQrOverlay = box
     }
@@ -6655,6 +6652,7 @@ class MainActivity : AppCompatActivity() {
             if (grid.getChildCount() > 0) grid.getChildAt(0).requestFocus()
         })
         dialog.restoreSourceFocusOnDismiss()
+        installSteamKeys(dialog)
         dialog.show()
     }
 
@@ -7829,6 +7827,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         dialog.restoreSourceFocusOnDismiss()
+        installSteamKeys(dialog)
         dialog.show()
 
         val historySnapshot = sangHistory.toList()
@@ -10825,6 +10824,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         sheet.window?.setWindowAnimations(R.style.DialogNoAnimation)
+        installSteamKeys(sheet)
         sheet.show()
         sheet.window?.setLayout(minOf(dp(934),(resources.displayMetrics.widthPixels*.94f).toInt()),minOf(dp(520),(resources.displayMetrics.heightPixels*.92f).toInt()))
         sheet.window?.setDimAmount(.68f)
@@ -10840,6 +10840,14 @@ class MainActivity : AppCompatActivity() {
     private var deckDirection = 0
     private var deckRepeat = 0L
     override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_SCROLL &&
+            event.device?.name == "wayland_pointer" && !isFullScreen && btnNextPage?.isShown == true) {
+            val delta = event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)
+            if (delta != 0f) {
+                if (delta < 0) prevPage() else nextPage()
+                return true
+            }
+        }
         if (event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)) {
             fun axis(hat: Int, stick: Int): Float {
                 val h = event.getAxisValue(hat)
@@ -10864,7 +10872,56 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
+    // Steam's Deck WASD layout arrives through Cage as a Wayland keyboard.
+    private fun steamKey(event: KeyEvent, focus: View?): KeyEvent {
+        if (event.device?.name != "wayland_keyboard" || focus is EditText ||
+            event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return event
+        val key = when (event.keyCode) {
+            KeyEvent.KEYCODE_W -> KeyEvent.KEYCODE_DPAD_UP
+            KeyEvent.KEYCODE_S -> KeyEvent.KEYCODE_DPAD_DOWN
+            KeyEvent.KEYCODE_A -> KeyEvent.KEYCODE_DPAD_LEFT
+            KeyEvent.KEYCODE_D -> KeyEvent.KEYCODE_DPAD_RIGHT
+            KeyEvent.KEYCODE_SPACE -> KeyEvent.KEYCODE_DPAD_CENTER
+            KeyEvent.KEYCODE_E -> KeyEvent.KEYCODE_BACK
+            KeyEvent.KEYCODE_R -> KeyEvent.KEYCODE_F3
+            KeyEvent.KEYCODE_F -> KeyEvent.KEYCODE_F4
+            KeyEvent.KEYCODE_TAB -> KeyEvent.KEYCODE_F2
+            KeyEvent.KEYCODE_ESCAPE -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            else -> return event
+        }
+        return KeyEvent(event.downTime, event.eventTime, event.action, key, event.repeatCount,
+            event.metaState, event.deviceId, event.scanCode, event.flags, event.source)
+    }
+
+    // Android's final focus traversal sees the original letter, not the translated key.
+    private fun steamFocus(event: KeyEvent, focus: View?): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN || focus == null) return false
+        val dir = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
+            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+            KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            else -> return false
+        }
+        val next = focus.focusSearch(dir) ?: return false
+        return next.requestFocus(dir) || next.requestFocusFromTouch()
+    }
+
+    private fun installSteamKeys(dialog: android.app.Dialog) {
+        val win = dialog.window ?: return
+        val original = win.callback ?: return
+        win.callback = object : android.view.Window.Callback by original {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                val translated = steamKey(event, dialog.currentFocus)
+                return original.dispatchKeyEvent(translated) ||
+                    (translated !== event && steamFocus(translated, dialog.currentFocus))
+            }
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val translated = steamKey(event, currentFocus)
+        if (translated !== event) return dispatchKeyEvent(translated) || steamFocus(translated, currentFocus)
         if (!isFullScreen && homePosterView != null) {
             val code = event.keyCode
             if (browseMode == "rank" && chartRail != null && songList?.hasFocus() == true && code == KeyEvent.KEYCODE_DPAD_LEFT) {
